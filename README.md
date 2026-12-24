@@ -32,12 +32,15 @@ Add the layout pepsi-monster/ka-ching from GitHub: its layouts/, mods/ and theme
 ```
 
 By hand: copy `layouts/ka-ching.json`, everything in `mods/` and `themes/ka-ching.json` to the same folders of your
-Herdr home (`~/.config/herdr-app`), add the sections of `keys.json` to yours (`layout:ka-ching` and seven `mod:kchg-*`),
-then `herdr-app do layout.switch --name ka-ching`. Forgot the theme? Copy it and switch again.
+Herdr home (`~/.config/herdr-app`). Keep a copy of your own `keys.json`, then add the sections of this one to yours
+(`layout:ka-ching` and seven `mod:kchg-*`). Last, `herdr-app do layout.switch --name ka-ching`. Forgot the theme? Copy it
+and switch again.
 
 Your own layout stays as it was. `⇧⌘L` goes from one layout to the next; `herdr-app do layout.switch --name main` goes
 straight to Herdr's own. To take KA-CHING! out, switch first, then delete those files, those sections of `keys.json` and
-the `data/kchg-*` folders.
+the `data/kchg-*` folders. If you had never changed `keys.json` yourself, put the copy back instead: Herdr brings new
+default keys only to a file nobody has touched. Herdr's `shared.json` keeps a few small values, `visit.at` and those
+that begin with `kchg-`. Nothing reads them any more; to lose them too, quit Herdr and take them out.
 
 ## Keys
 
