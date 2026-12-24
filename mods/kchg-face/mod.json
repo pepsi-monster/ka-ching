@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "title": "Choose avatar",
+  "focusable": true,
+  "overlay": {
+    "kind": "dialog",
+    "frame": "none",
+    "width": 600,
+    "height": 456
+  }
+}
