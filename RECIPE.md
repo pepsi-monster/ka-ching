@@ -54,12 +54,13 @@ time, and for a session on this Mac what you last asked and the start of the ans
 - **A question or a permission prompt** is a card over the box: a red pixel mark that bumps, what is asked in the
   session's own words, a button an answer.
 
-**Ka-Tick!**, 400px: the timed jobs. A 72px row a job: the face of the session that added it, its title, when it looks and
-what for, a switch. One pressed shows its condition, its script's path and its last runs. When another machine in Herdr
-has a Ka-Tick! of its own, each machine gets a head as in the tree (this Mac first, folding, a count), its spaces under it as
-small labels; what waits for you here stays on top. Another machine's rows have a word (*On*, *Off*, *Not on yet*) where
-the switch is, and nothing to press. One that can't be reached keeps its last rows, dimmed and folded, under one line:
-*Can't be reached · as seen at 14:57*.
+**Ka-Tick!**, 400px: the timed jobs. A 72px row a job: the face of the session that added it (the example that comes along
+has a pixel floppy disk), its title, when it looks and what for, a switch. One pressed shows its condition, its script's
+path and its last runs. When another machine in Herdr has a Ka-Tick! of its own, each machine gets a head as in the tree
+(this Mac first, folding, a count), its spaces under it as small labels, jobs without a space before those with no label;
+what waits for you here stays on top. Another machine's rows have a word (*On*, *Off*) where the switch is, or *Not on yet*
+a line lower, and nothing to press. One that can't be reached keeps its last rows, dimmed and folded, under one line: *Can't
+be reached · as seen at 14:57*.
 
 **A face** is 16 by 16 squares, drawn at 16, 32 or 48px so that a square is a whole number of pixels: skin, hair, eyes,
 mouth and clothes always; a beard, glasses, an accessory or a hat sometimes. At its lower right sits its program with a

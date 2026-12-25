@@ -2,7 +2,7 @@
 import { watchFolder, readTextFile, writeTextFile, appHome, window, notify, exec, agents } from 'herdr';
 import { mkdir, readdir, unlink } from 'fs/promises';
 import { guardCall } from './sessionguard.js';
-import { NAME, ONLY_WHILE } from './logic.js';
+import { NAME, MAKER, ONLY_WHILE } from './logic.js';
 import { jobOf } from './far.js';
 import { readSheet } from './timedsheet.js';
 import { sleepOn } from './viewtask.js';
@@ -40,7 +40,7 @@ async function load() {
 }
 async function begin() {
   const id = "disk-almost-full", path = mine(`${id}.check.sh`), job = await form(await readTextFile(mine(`${id}.job.md`)), id);
-  return { v: 1, took: [], jobs: { [id]: newJob({ ...job, check: { path, sha: (await hashes([path])).get(path) }, made_by: "KA-CHING!" }) } };
+  return { v: 1, took: [], jobs: { [id]: newJob({ ...job, check: { path, sha: (await hashes([path])).get(path) }, made_by: MAKER }) } };
 }
 const bells = [];
 function ring() {

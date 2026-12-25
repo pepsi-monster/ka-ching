@@ -1,5 +1,5 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
-import { View, div, svg } from 'gpui-kit';
+import { View, div, svg, image } from 'gpui-kit';
 import { v_flex, h_flex } from 'gpui-base';
 import { props, checking, shared, nextCommand, setShared, layout, machines, exec, home, appHome, theme, spaces, settings, window, agents, terminals, run } from 'herdr';
 import { TIMED_AT } from './ours.js';
@@ -23,13 +23,15 @@ import { startViewTask, redraw } from './viewtask.js';
 import { afterDraw } from './afterdraw.js';
 import { windowShown } from './onscreen.js';
 import { guard } from './drawguard.js';
-import { TIMED_CMD, goodSort, sortJobs, byMachine, readDue, readAnswer, afterRead, afterReadSwitches, isOn, goodId, press, actArgs, actAnswer, settle, canPress, instructions, tilde, SORTS, shortTime, troubles, roomAt, PX_WORDS, findIn, bySpace, waiting, ONLY_WHILE, outcomeWord, TOLD, targetName, rowWho, workingText, rowWhere, lastFired, statusLine, condition, afterWords, whenLines, actions, plainOutcome, runWords, runTime, detailRows, machineName, wrapLines, readArgs, NAME } from './logic.js';
+import { TIMED_CMD, goodSort, sortJobs, byMachine, readDue, readAnswer, afterRead, afterReadSwitches, isOn, goodId, press, actArgs, actAnswer, settle, canPress, instructions, tilde, SORTS, shortTime, troubles, roomAt, PX_WORDS, findIn, bySpace, waiting, ONLY_WHILE, outcomeWord, TOLD, targetName, rowWho, workingText, rowWhere, lastFired, statusLine, condition, afterWords, whenLines, actions, plainOutcome, runWords, runTime, detailRows, machineName, wrapLines, houseJob, readArgs, NAME } from './logic.js';
 import { readLog, logPage, LOG_TABS, logDays, logArgs } from './log.js';
 import { faceIndex, faceKind } from './facelogic.js';
 
 const PANEL = "timed-panel";
 const ICON = "mods/kchg-icons/clock.svg", REFRESH = "mods/timed/refresh.svg", SORT = "mods/kchg-icons/sort-ascending.svg";
 const I = (name) => `mods/kchg-icons/${name}.svg`;
+const PICTURES = new Map([["disk-almost-full", "mods/timed/disk-almost-full.svg"]]);
+const pictureOf = (j) => (houseJob(j) ? PICTURES.get(j.far ? j.id.slice(j.far.length + 1) : j.id) : undefined);
 const TEXT_X = PANEL_SIZE.side + PANEL_SIZE.mark + PANEL_SIZE.markGap;
 const LINE = 16, ROW_H = 72, FACE_GAP = 12, ROW_X = PANEL_SIZE.side + FACE_SIZE.lg + FACE_GAP, TEXT_LH = 16;
 const FOLDS = ["checks", "details"];
@@ -335,21 +337,25 @@ class Timed extends View {
     return (j, size) => {
       const a = seats.get(`${j.far ?? ""}\n${plain(j.target)}`), own = a && face(agentKey(a, all, terms), faceKind(a.app, a.program), size, faces);
       if (own) return own;
-      const icon = (px) => svg(I("terminal")).size(px).flex_none().text_color(t.muted);
-      return size === FACE_SIZE.sm ? icon(PANEL_SIZE.icon) : div().size(size).flex_none().rounded(8).bg(t.raised).flex().items_center().justify_center().child(icon(20));
+      const picture = pictureOf(j), small = size === FACE_SIZE.sm;
+      if (picture) return image(picture).w(size).h(size).flex_none();
+      const icon = svg(I("terminal")).size(small ? PANEL_SIZE.icon : 20).flex_none().text_color(t.muted);
+      return small ? icon : div().size(size).flex_none().rounded(8).bg(t.raised).flex().items_center().justify_center().child(icon);
     };
   }
 
   list(t, m, mark, kb, open) {
     const room = roomAt((this.w || 400) - ROW_X - PANEL_SIZE.side, this.px || PX_WORDS), rows = [], q = filterWords(this), found = findIn(m, q);
-    const parts = found.groups.map((g) => ({ g, open: Boolean(q) || !m.heads || this.isOpen(g), list: bySpace(g.jobs, m.heads) }));
+    const parts = found.groups.map((g) => ({ g, open: Boolean(q) || !m.heads || this.isOpen(g), list: bySpace(g.jobs, m.heads ? null : this.nameOf(g.on)) }));
     const lit = filterLit(this, [...found.waiting, ...parts.flatMap((p) => (p.open ? p.list.flatMap((s) => s.jobs) : []))].map((j) => j.id));
     const gap = () => { if (rows.length) { rows.push(div().h(SECTION_GAP).flex_none()); keynavGap(this, SECTION_GAP); } };
     const section = (s, g) => {
       const named = s.space === null ? [] : open.filter((x) => String(x.name ?? "").trim() === s.space.trim()), at = named.find((x) => (x.machine ?? null) === g.on) ?? (g?.far ? null : named[0]);
       if (g && m.heads) {
-        rows.push(subHead(t, { name: s.name, count: s.jobs.length, indent: PANEL_SIZE.side, lead: this.slot(at ? spaceTile(t, at) : svg(I("folder")).size(12).flex_none().text_color(t.dim)) }));
-        keynavGap(this, SUB_H);
+        if (s.name !== null) {
+          rows.push(subHead(t, { name: s.name, count: s.jobs.length, indent: PANEL_SIZE.side, lead: this.slot(at ? spaceTile(t, at) : svg(I("folder")).size(12).flex_none().text_color(t.dim)) }));
+          keynavGap(this, SUB_H);
+        }
       } else {
         rows.push(sectionHead(t, { id: `tj-h-${s.key}`, name: s.name, count: s.jobs.length, open: null, px: PANEL_SIZE.side, slot: PANEL_SIZE.mark,
           lead: at ? spaceTile(t, at) : undefined, icon: s.space === null ? I("hand-waving") : I("folder"), color: s.space === null ? t.accent : undefined }));
@@ -394,7 +400,7 @@ class Timed extends View {
   }
 
   row(t, j, s, lay, { who, space, home, on }, stale) {
-    const out = outcomeWord(j), locked = this.locked(j), working = s?.state === "working", off = j.state === "off", at = () => h_flex().h(LINE).flex_none().gap(8).items_center().min_w(0);
+    const out = outcomeWord(j), locked = this.locked(j), later = locked && j.state === "proposed", working = s?.state === "working", off = j.state === "off", at = () => h_flex().h(LINE).flex_none().gap(8).items_center().min_w(0);
     return v_flex().id(`tj-${j.id}`).h(lay.h).flex_none().cursor_pointer()
       .hover((st) => st.bg(t.hover)).when(stale, (el) => el.opacity(0.5))
       .on_click((_e, _cx) => this.open(j.id))
@@ -405,10 +411,11 @@ class Timed extends View {
           .child(at().child(div().id(`tj-${j.id}-title`).flex_1().min_w(0).truncate().when(Boolean(j.when), (el) => el.tooltip(j.when)).text_size(13).font_weight(600).text_color(off ? t.dim : t.foreground).child(j.title))
             .when(checkMarks(j).length > 0, (el) => el.child(div().id(`tj-${j.id}-changed`).flex_none().tooltip(checkMarks(j).join(". "))
               .child(svg(I("file-text")).size(PANEL_SIZE.icon).text_color(warnColor(t)))))
-            .child(locked ? div().id(`tj-${j.id}-state`).flex_none().text_size(11).text_color(t.dim).child(j.state === "proposed" ? "Not on yet" : j.state === "on" ? "On" : "Off") : this.toggle(t, j, s)))
+            .when(!later, (el) => el.child(!locked ? this.toggle(t, j, s) : div().id(`tj-${j.id}-state`).flex_none().text_size(11).text_color(t.dim).child(j.state === "on" ? "On" : "Off"))))
           .child(at().child(div().flex_1().min_w(0).truncate().text_size(12).text_color(off ? t.dim : t.muted).child(rowWho(j, space)))
             .when(working, (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child(workingText(s))))
-            .when(!working && Boolean(j.last_outcome), (el) => el.child(div().id(`tj-${j.id}-out`).flex_none().whitespace_nowrap().text_size(11)
+            .when(!working && later, (el) => el.child(div().id(`tj-${j.id}-state`).flex_none().text_size(11).text_color(t.dim).child("Not on yet")))
+            .when(!working && !later && Boolean(j.last_outcome), (el) => el.child(div().id(`tj-${j.id}-out`).flex_none().whitespace_nowrap().text_size(11)
               .text_color(out.bad && !off ? badColor(t) : t.dim).tooltip(out.tip).child(out.text))))
           .child(at().child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(rowWhere(j, home, on))))))
       .when(Boolean(lay.words), (el) => el.child(div().h(lay.lines * TEXT_LH + 4).flex_none().pl(ROW_X).pr(PANEL_SIZE.side).min_w(0)
@@ -531,7 +538,7 @@ class Timed extends View {
     if (said) when.child(h_flex().items_start().gap(PANEL_SIZE.markGap).child(div().pt(2).flex_none().child(this.slot(icon("search")))).child(div().flex_1().min_w(0).text_size(13).line_height("20px").text_color(t.foreground).child(said)));
     if (j.check?.model) when.child(h_flex().items_start().gap(PANEL_SIZE.markGap).child(this.slot(icon("triangle-alert", warnColor(t)))).child(div().flex_1().min_w(0).child(text(`Its check calls an AI: ${j.check.model}`, warnColor(t)))));
     if (j.check) when.child(this.file(t, j, icon));
-    const then = block("tj-then", "THEN").children(actions(j).map((a) => line(a.kind === "wake" ? mark(j, FACE_SIZE.sm) : icon("message-square"), a.title, a.sub)));
+    const then = block("tj-then", "THEN").children(actions(j).map((a) => line(a.kind === "wake" || pictureOf(j) ? mark(j, FACE_SIZE.sm) : icon("message-square"), a.title, a.sub)));
     if (after) then.child(div().h(1).flex_none().bg(t.border)).child(div().min_w(0).text_size(13).line_height("20px").text_color(j.then ? t.foreground : t.muted).child(after));
     return v_flex().flex_none().gap(4).child(when).child(h_flex().h(16).flex_none().justify_center().items_center().child(icon("arrow-down", t.dim))).child(then);
   }

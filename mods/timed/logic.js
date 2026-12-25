@@ -89,11 +89,11 @@ function withJob(data, id, job) {
   return { ...data, jobs };
 }
 const waiting = (jobs) => (jobs.length ? [{ key: "waiting", name: "Waiting for you", space: null, jobs }] : []);
-function bySpace(jobs, headed = false) {
+function bySpace(jobs, alone = "This Mac") {
   const by = new Map();
   for (const j of jobs) { const s = spaceName(j); by.set(s, [...(by.get(s) ?? []), j]); }
-  const names = [...by.keys()].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
-  return [...names.map((n) => ({ key: `space:${n}`, name: n || (headed ? "No space" : "This Mac"), space: n, jobs: [...by.get(n).filter((j) => j.state !== "off"), ...by.get(n).filter((j) => j.state === "off")] }))];
+  const last = alone === null ? -1 : 1, names = [...by.keys()].sort((a, b) => last * ((a === "") - (b === "")) || a.localeCompare(b));
+  return [...names.map((n) => ({ key: `space:${n}`, name: n || alone, space: n, jobs: [...by.get(n).filter((j) => j.state !== "off"), ...by.get(n).filter((j) => j.state === "off")] }))];
 }
 
 function byMachine(st, far, now = Date.now()) {
@@ -153,6 +153,9 @@ function whenLines(j, home) {
   const [n, unit] = units(j.every), hours = allDay(j.hours) ? "All day" : `From ${hour(j.hours.from)} until ${j.hours.to === 24 || j.hours.to === 0 ? "midnight" : hour(j.hours.to)}`;
   return [n === 1 ? `Every ${unit}` : `Every ${n} ${unit}s`, [`${hours}, ${days}`, on].filter(Boolean).join(", ")];
 }
+
+const MAKER = "KA-CHING!";
+const houseJob = (j) => !j.target && j.made_by === MAKER;
 
 function targetName(j) {
   const t = String(j.target ?? "");
@@ -333,4 +336,4 @@ function readDue({ open, reading, lastTry }, now) {
   return !lastTry || now - lastTry >= READ_EVERY;
 }
 
-export { ACTS, NAME, NOTE_MS, ONLY_WHILE, PX_WORDS, READ_EVERY, SORTS, STATES, TIMED_CMD, TOLD, WRAP_FILL, actAnswer, actArgs, actions, afterRead, afterReadSwitches, afterWords, byMachine, bySpace, canPress, cleanData, cleanJob, condition, daysWords, detailRows, findIn, findJobs, goodId, goodSort, instructions, isOn, lastFired, lastJson, machineName, nextRun, nextWords, outcomeWord, plainMachine, plainOutcome, press, readAnswer, readArgs, readDue, roomAt, rowWhere, rowWho, runTime, runWords, scheduleWords, settle, shortTime, sortJobs, spaceName, statusLine, targetName, tilde, troubleWords, troubles, waiting, whenLines, withJob, workingText, wrapLines };
+export { ACTS, MAKER, NAME, NOTE_MS, ONLY_WHILE, PX_WORDS, READ_EVERY, SORTS, STATES, TIMED_CMD, TOLD, WRAP_FILL, actAnswer, actArgs, actions, afterRead, afterReadSwitches, afterWords, byMachine, bySpace, canPress, cleanData, cleanJob, condition, daysWords, detailRows, findIn, findJobs, goodId, goodSort, houseJob, instructions, isOn, lastFired, lastJson, machineName, nextRun, nextWords, outcomeWord, plainMachine, plainOutcome, press, readAnswer, readArgs, readDue, roomAt, rowWhere, rowWho, runTime, runWords, scheduleWords, settle, shortTime, sortJobs, spaceName, statusLine, targetName, tilde, troubleWords, troubles, waiting, whenLines, withJob, workingText, wrapLines };
