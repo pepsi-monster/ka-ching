@@ -3,6 +3,7 @@ import { View, div, svg, image } from 'gpui-kit';
 import { v_flex, h_flex } from 'gpui-base';
 import { props, checking, shared, nextCommand, setShared, layout, machines, exec, home, appHome, theme, spaces, settings, window, agents, terminals, run } from 'herdr';
 import { TIMED_AT } from './ours.js';
+import { ORDER_KEY } from './order.js';
 import { FAR_EVERY, FAR_ARGS, FAR_TIMEOUT, readFar, afterFar } from './far.js';
 import { copyText } from './clipboard.js';
 import { startClock, timedTool, stopClock } from './timedtool.js';
@@ -109,7 +110,7 @@ class Timed extends View {
     if (o?.sort !== this.sort || o.min !== min) by.set(d, { sort: this.sort, min, data: { ...d, jobs: sortJobs(d.jobs, this.sort) } });
     return by.get(d).data;
   }
-  byMachine() { return byMachine({ ...this.st, data: this.sorted(this.st.data) }, Object.fromEntries(Object.entries(this.far).map(([n, f]) => [n, { ...f, data: this.sorted(f.data) }]))); }
+  byMachine() { return byMachine({ ...this.st, data: this.sorted(this.st.data) }, Object.fromEntries(Object.entries(this.far).map(([n, f]) => [n, { ...f, data: this.sorted(f.data) }])), Date.now(), shared(ORDER_KEY)); }
 
   job(id) { for (const d of [this.st.data, ...Object.values(this.far).map((f) => f.data)]) { const j = d?.jobs.find((x) => x.id === id); if (j) return j; } return null; }
   locked(j) { return Boolean(j.far) || this.away(); }

@@ -2,7 +2,7 @@
 import { FACE_SIZE, STACK_OVERLAP } from './marks.js';
 import { image, div } from 'gpui-kit';
 import { h_flex } from 'gpui-base';
-import { shared, agents, terminals } from 'herdr';
+import { agents, terminals, shared } from 'herdr';
 import { faceKind, agentKeyOf, faceKey, facePathAt } from './facelogic.js';
 export { kindAt, tabFaceAgent } from './facelogic.js';
 

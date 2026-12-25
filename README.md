@@ -102,6 +102,8 @@ Update my KA-CHING! from GitHub, pepsi-monster/ka-ching, as its RECIPE.md says u
 `cat ~/.config/herdr-app/mods/kchg-keys/version.txt`. No such file? Then it is 1.0 or 1.1. KA-CHING! never looks for a new
 version itself.
 
+- **1.3** Machines can be dragged into another order in the sidebar. Sessions on a machine that can't be reached show no
+  status, and aren't in ⌘P or ⌃Tab until it's back.
 - **1.2** The version, at the foot of the keys and in a file, this way to update, and a picture for Ka-Tick!'s example.
 - **1.1** The limits of your plans (USAGE), sessions back after a reboot, and Ka-Tick! by machine: other Macs' jobs to look at.
 - **1.0** The first one.
@@ -199,7 +201,7 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
     each tab of this Mac with an agent: its name, folder and conversation id, and when it was last seen (two weeks at most).
   - `data/timed`: the timed jobs, what came of them, and what their scripts printed (the words of the last few, cut); which
     machines you folded in the panel.
-  - Values in Herdr's `shared.json`: whose face is which, your pins and your name, the last tabs you were in, how the window
+  - Values in Herdr's `shared.json`: whose face is which, your pins and your name, the order of your machines, the last tabs you were in, how the window
     is set, the last 20 messages of the room that is open, the last line, the time and what you have read of each room, and
     the open questions with their answers to press.
   - `layouts/ka-ching.json`, when you drag the panel buttons into another order: the order of buttons and panels.

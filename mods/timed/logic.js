@@ -1,6 +1,7 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { dayLabel, clock } from './time.js';
 import { TIMED_AT } from './ours.js';
+import { machineSort } from './order.js';
 
 const NAME = "Ka-Tick!";
 const ONLY_WHILE = "Runs only while KA-CHING! is open";
@@ -96,7 +97,7 @@ function bySpace(jobs, alone = "This Mac") {
   return [...names.map((n) => ({ key: `space:${n}`, name: n || alone, space: n, jobs: [...by.get(n).filter((j) => j.state !== "off"), ...by.get(n).filter((j) => j.state === "off")] }))];
 }
 
-function byMachine(st, far, now = Date.now()) {
+function byMachine(st, far, now = Date.now(), kept = null) {
   const away = false, by = new Map(), seen = (words, at) => (at ? `${words} · as seen at ${shortTime(new Date(at).toISOString(), now)}` : words);
   const mine = st.data?.jobs ?? [], up = away ? [] : mine.filter((j) => j.state === "proposed");
   for (const j of mine) { const on = seat(j.machine); by.set(on, [...(by.get(on) ?? []), ...(up.includes(j) ? [] : [j])]); }
@@ -104,7 +105,7 @@ function byMachine(st, far, now = Date.now()) {
     line: null }));
   const others = Object.entries(far).filter(([, f]) => f.error || f.data?.jobs.length).map(([on, f]) => ({ on, far: true, stale: Boolean(f.error), jobs: f.data?.jobs ?? [], tip: null,
     line: f.error ? seen(f.error, f.at) : f.data.clock.running ? null : "KA-CHING! isn't open there, so nothing runs" }));
-  const all = [...own, ...others].sort((a, b) => (b.on === null) - (a.on === null) || a.on.localeCompare(b.on));
+  const inTree = machineSort(kept), all = [...own, ...others].sort((a, b) => inTree(a.on, b.on));
   return { heads: all.length > 1 || all.some((g) => g.far || g.stale), waiting: up, groups: all.filter((g) => g.jobs.length || g.line) };
 }
 function findIn(m, q) {

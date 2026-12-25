@@ -11,11 +11,11 @@ function paneOf(address, byAddress, panes, hops = 8) {
   return null;
 }
 
-function peekFacts(address, { terminals, panes, pings = {} }, tabName = () => null) {
+function peekFacts(address, { terminals, panes, pings = {}, away }, tabName = () => null) {
   const byAddress = new Map(terminals.map((k) => [k.address, k]));
   const k = byAddress.get(address);
   const home = panes.some((p) => p.terminal === address);
-  const status = home ? null : subAgentStatusesOf({ panes, terminals, pings }).get(address) ?? null;
+  const status = home ? null : subAgentStatusesOf({ panes, terminals, pings, away }).get(address) ?? null;
   let parent = null;
   if (k?.parent) {
     const p = paneOf(k.parent, byAddress, panes);

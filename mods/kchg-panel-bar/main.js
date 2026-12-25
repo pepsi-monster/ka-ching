@@ -2,7 +2,8 @@
 import { View, div, image, svg } from 'gpui-kit';
 import { h_flex } from 'gpui-base';
 import { livePings, PINGS } from './pingdata.js';
-import { layout, shared, run, props, settings, setShared, appHome, readTextFile, writeTextFile, theme, agents } from 'herdr';
+import { awayOf, onAway } from './away.js';
+import { layout, shared, run, props, settings, setShared, appHome, readTextFile, writeTextFile, theme, machines, agents } from 'herdr';
 import { inPocket } from './mode.js';
 import { columnsInOrder, buttonsIn, dropOrder, mergeOrder, keyNumber, badgeOf } from './panelorder.js';
 import { guard } from './drawguard.js';
@@ -130,7 +131,7 @@ class PanelBar extends View {
     return 0;
   }
   liveAsks() {
-    const live = new Set(agents().map((a) => a.address));
+    const away = awayOf(machines()), live = new Set(agents().map((a) => a.address).filter((a) => !onAway(away, a)));
     return Object.keys(livePings(shared(PINGS) ?? {}, (a) => live.has(a))).length;
   }
   button(t, m, i, tree, badge, compact) {

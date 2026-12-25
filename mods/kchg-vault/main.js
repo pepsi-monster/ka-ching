@@ -2,7 +2,7 @@
 import { BIG_COL, statusSprite, statusColor, FACE_SIZE } from './marks.js';
 import { View, div } from 'gpui-kit';
 import { v_flex, h_flex } from 'gpui-base';
-import { checking, layout, spaces, terminals, panes, agents, exec, theme, run } from 'herdr';
+import { checking, layout, spaces, machines, terminals, panes, agents, exec, theme, run } from 'herdr';
 import { ago } from './time.js';
 import { nextBrief, finishedOf } from './vaultlist.js';
 import { doneAt } from './doneat.js';
@@ -11,6 +11,7 @@ import { sectionHead, note } from './heading.js';
 import { brief } from './brief.js';
 import { fadeScroll } from './fade.js';
 import { sessionStatuses } from './tree.js';
+import { awayOf } from './away.js';
 import { blockShown } from './sidebar.js';
 import { windowShown } from './onscreen.js';
 import { guard } from './drawguard.js';
@@ -48,8 +49,8 @@ class Vault extends View {
   due(list) { return nextBrief(list , this.briefs, this.reading); }
 
   finished() {
-    const sp = spaces();
-    return finishedOf({ spaces: sp, agents: agents(), sessions: sessionStatuses({ spaces: sp, panes: panes(), terminals: terminals() }), kept: doneAt() });
+    const sp = spaces(), ms = machines();
+    return finishedOf({ spaces: sp, agents: agents(), sessions: sessionStatuses({ spaces: sp, panes: panes(), terminals: terminals(), machines: ms }), kept: doneAt(), away: awayOf(ms) });
   }
 
   read(it, cx) {

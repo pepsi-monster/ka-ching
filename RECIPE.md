@@ -76,7 +76,7 @@ gap one square wide: a dot at 16px (orange Claude Code, blue Codex, green Antigr
 | done | green, glints for a minute, then rests | a green coin with a check that turns for a minute | under DONE until you look, a notice for 6 s, the Vault for the day |
 | idle | none | none | the tree and tabs only |
 
-- **Click** a session to go there, a machine or space to fold it. Drag spaces and tabs to put them in order. Right-click a
+- **Click** a session to go there, a machine or space to fold it. Drag machines, spaces and tabs to put them in order. Right-click a
   machine, space, tab, session or terminal for its menu.
 - **Hover** a tab for a card with the session's details; a heading for its tools.
 - **⌘P** opens one search over sessions and commands: who needs you first, then working, then done. ⌘K on a row shows
@@ -228,8 +228,8 @@ Herdr may stay open: it takes the new files by itself.
 5. **The theme:** copy `themes/ka-ching.json` over theirs.
 6. **The layout and the keys hold what the person chose:** their theme, widths and order of buttons, their shortcuts. So
    never copy `layouts/ka-ching.json` or `keys.json` over theirs. Compare the two files as the old version shipped them,
-   `mods/kchg-keys/shipped/` in your copy, with the same two here. (1.0 and 1.1 have no such folder. Their keys are 1.2's.
-   1.1's layout is 1.2's too; 1.0's is the same without the block `usage`, which stands after `activity`.) No difference:
+   `mods/kchg-keys/shipped/` in your copy, with the same two here. (1.0 and 1.1 have no such folder. Their keys are those here, unchanged to 1.3.
+   1.1's layout is the one here too; 1.0's is the same without the block `usage`, which stands after `activity`.) No difference:
    leave theirs alone. Else bring in only what differs between those two, in one write:
    - The layout: a block that is new, at its place; one that went, out; a value that changed, if theirs is still the old one.
    - The keys: a new one, if they don't use that stroke in `layout:ka-ching`; one that changed or went, if theirs still has

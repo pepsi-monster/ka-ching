@@ -1,5 +1,6 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { livePings, pingBlocked } from './pingdata.js';
+import { onAway } from './away.js';
 
 const isAgent = (k) => k.status != null || Boolean(k.program?.agent);
 
@@ -21,7 +22,8 @@ function kidsOf(all) {
   return by;
 }
 
-function subAgentStatusesOf({ panes: ps, terminals: terms, pings = {} }) {
+function subAgentStatusesOf({ panes: ps, terminals: every, pings = {}, away = new Set() }) {
+  const terms = reached(every, away);
   const paned = new Set(ps.map((p) => p.terminal).filter(Boolean));
   const word = (k) => (typeof k?.status === "string" ? k.status : k?.status?.state) ?? null;
   const kids = terms.filter((x) => x.parent && x.state === "live" && !paned.has(x.address));
@@ -42,7 +44,10 @@ function subAgentStatusesOf({ panes: ps, terminals: terms, pings = {} }) {
   return out;
 }
 
-function sessionStatusesOf({ spaces: sp, panes: ps, terminals: terms, chatSeen = {}, pings = {}, modWords = new Map() }) {
+const reached = (terms, away) => (away.size ? terms.filter((k) => !onAway(away, k.address)) : terms);
+
+function sessionStatusesOf({ spaces: sp, panes: ps, terminals: every, chatSeen = {}, pings = {}, modWords = new Map(), away = new Set() }) {
+  const terms = reached(every, away);
   const paned = new Set(ps.map((p) => p.terminal).filter(Boolean));
   const byAddress = new Map(terms.map((k) => [k.address, k]));
   const word = (k) => (typeof k?.status === "string" ? k.status : k?.status?.state) ?? null;
@@ -72,6 +77,7 @@ function sessionStatusesOf({ spaces: sp, panes: ps, terminals: terms, chatSeen =
   const agentAt = new Set(terms.filter((k) => k.status && (typeof k.status === "string" || k.status.app)).map((k) => k.address));
   const out = new Map(), pinged = livePings(pings ?? {}, (a) => agentAt.has(a));
   for (const s of sp) for (const tab of s.tabs ?? []) {
+    if (away.has(s.machine ?? null)) { out.set(tab.id, null); continue; }
     const here = termsOf.get(tab.id) ?? [];
     const sub = under(here);
     const mods = modWords.get(tab.id) ?? [];

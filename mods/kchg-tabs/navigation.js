@@ -1,11 +1,11 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 // Based on Herdr's own mod "tabs" (Apache License 2.0), changed.
-import { focused, run, spaces, terminals, agents, panes, machines, hc, exec, openOverlay, closeOverlay, notify } from 'herdr';
+import { focused, run, spaces, terminals, agents, panes, shared, machines, hc, exec, openOverlay, closeOverlay, notify } from 'herdr';
 import { namer } from './name.js';
 import { newTab } from './project.js';
 import { fitWidth } from './dialog.js';
 import { closeFront } from './overlay.js';
-import { stepFrom, sessionOrder } from './order.js';
+import { stepFrom, sessionOrder, ORDER_KEY, spaceOrder } from './order.js';
 
 function navigation(beforeAsk = (_cx) => {}) {
   const trail = {}, owed = new Map();
@@ -14,7 +14,7 @@ function navigation(beforeAsk = (_cx) => {}) {
 
   function step(command) {
     const at = spaces().find(s => s.active)?.tabs.find(c => c.active)?.id;
-    const to = stepFrom(sessionOrder(spaces(), machines()), at, command === "next" ? 1 : -1);
+    const to = stepFrom(sessionOrder(spaces(), machines(), shared(ORDER_KEY)), at, command === "next" ? 1 : -1);
     if (to && to !== at) run("tab.select", { id: to });
   }
   function showSpace(s) {
@@ -22,11 +22,11 @@ function navigation(beforeAsk = (_cx) => {}) {
     run(back ? "tab.select" : "space.select", { id: back ?? s.id });
   }
   function selectSpace(index) {
-    const s = spaces()[index - 1];
+    const s = spaceOrder(spaces(), shared(ORDER_KEY))[index - 1];
     if (s) showSpace(s);
   }
   function walkSpaces(by) {
-    const list = spaces();
+    const list = spaceOrder(spaces(), shared(ORDER_KEY));
     if (!list.length) return;
     const i = list.findIndex(s => s.active);
     showSpace(list[i < 0 ? (by > 0 ? 0 : list.length - 1) : (i + by + list.length) % list.length]);

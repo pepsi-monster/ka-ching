@@ -6,8 +6,9 @@ import { dialogHead } from './dialog.js';
 import { cardFoot, card } from './card.js';
 import { View, PathBuilder, div, svg } from 'gpui-kit';
 import { h_flex, v_flex } from 'gpui-base';
-import { props, closeOverlay, terminals, panes, spaces, settings, run, agents, notify, theme } from 'herdr';
+import { props, closeOverlay, terminals, panes, spaces, machines, settings, run, agents, notify, theme } from 'herdr';
 import { sessionStatuses } from './tree.js';
+import { awayOf, onAway } from './away.js';
 import { copyText } from './clipboard.js';
 import { ago } from './time.js';
 import { agentFace, lists } from './faces.js';
@@ -82,10 +83,11 @@ class ControlTower extends View {
     const changedAt = new Map(spaces().flatMap((s) => (s.tabs ?? []).map((c) => [c.id, c.changed_at ?? null])));
     const word = (x) => (typeof x?.status === "string" ? x.status : x?.status?.state) ?? null;
     const live = new Map(terms.filter((x) => (x.state ?? "live") === "live").map((x) => [x.address, word(x)]));
+    const away = awayOf(machines());
     return (this.data?.nodes ?? []).filter((n) => tabOf.has(n.address) || live.has(n.address)).map((n) => {
       const tab = tabOf.get(n.address);
       if (tab) return { ...n, status: byTab.get(tab) ?? null, since: changedAt.get(tab) ?? null };
-      const w = live.get(n.address);
+      const w = onAway(away, n.address) ? null : live.get(n.address);
       return { ...n, status: w === "working" || w === "blocked" ? w : null };
     });
   }

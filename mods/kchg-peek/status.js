@@ -1,7 +1,9 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { livePings } from './pingdata.js';
+import { onAway } from './away.js';
 
-function subAgentStatusesOf({ panes: ps, terminals: terms, pings = {} }) {
+function subAgentStatusesOf({ panes: ps, terminals: every, pings = {}, away = new Set() }) {
+  const terms = reached(every, away);
   const paned = new Set(ps.map((p) => p.terminal).filter(Boolean));
   const word = (k) => (typeof k?.status === "string" ? k.status : k?.status?.state) ?? null;
   const kids = terms.filter((x) => x.parent && x.state === "live" && !paned.has(x.address));
@@ -21,5 +23,7 @@ function subAgentStatusesOf({ panes: ps, terminals: terms, pings = {} }) {
   for (const k of kids) of(k, new Set());
   return out;
 }
+
+const reached = (terms, away) => (away.size ? terms.filter((k) => !onAway(away, k.address)) : terms);
 
 export { subAgentStatusesOf };

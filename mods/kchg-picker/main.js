@@ -3,13 +3,14 @@ import { ANIM_MS, animating, BIG_COL, statusSprite, FACE_SIZE, statusColor, anim
 import { card, cardFoot } from './card.js';
 import { View, svg, div } from 'gpui-kit';
 import { InputState, h_flex, v_flex, Input } from 'gpui-base';
-import { props, closeOverlay, checking, keys, nextCommand, notify, spaces, shared, focused, setShared, theme, home, agents, run, settings } from 'herdr';
+import { props, closeOverlay, checking, keys, nextCommand, notify, machines, spaces, shared, focused, setShared, theme, home, agents, run, settings } from 'herdr';
 import { windowKeys, normStroke, keycapsOf, keycaps, keyHint } from './keycap.js';
 import { SECTION_GAP, sectionHead } from './heading.js';
 import { actionCard, actionRows } from './actionmenu.js';
 import { edgeFade, FADE } from './fade.js';
 import { commandItems, strokeOf, score } from './commands.js';
 import { namer, programOf } from './name.js';
+import { awayOf, onAway } from './away.js';
 import { focusPane } from './zoom.js';
 import { sessionStatuses } from './tree.js';
 import { shellMark, sessionMark } from './program.js';
@@ -24,6 +25,7 @@ import { afterDraw } from './afterdraw.js';
 import { guarded, drawLap } from './drawguard.js';
 import { kbFill } from './tokens.js';
 import { inPocket } from './mode.js';
+import { spaceOrder, ORDER_KEY } from './order.js';
 import { subAgents, descendants } from './status.js';
 import { faceKind } from './facelogic.js';
 
@@ -42,6 +44,7 @@ function litOf(at, items) {
   if (at === null || at === undefined) return items[0]?.urgency < 3 ? 0 : Math.max(0, items.findIndex((r) => r.back || r.here));
   return Math.max(0, Math.min(at, items.length - 1));
 }
+const rowId = (r) => (r?.p ? `tab:${r.p.tab}` : r?.key ?? null);
 
 
 class Picker extends View {
@@ -51,6 +54,7 @@ class Picker extends View {
     cx.timer.every(ANIM_MS, (cx) => { if (animating()) cx.notify(); });
     stopsInit(this, cx, "modal");
     this.at = null;
+    this.lit = null;
     this.filter = "";
     this.loadKeys();
     this.rec = null;
@@ -68,8 +72,8 @@ class Picker extends View {
       }
     });
     this.input = InputState.new({ placeholder: "Search sessions and commands…" });
-    this.input.on("change", (_e, cx) => { this.filter = this.input.value(); this.at = 0; cx.notify(); });
-    this.input.on("submit", () => { const items = this.items(); this.choose(items[litOf(this.at, items)]); });
+    this.input.on("change", (_e, cx) => { this.filter = this.input.value(); this.light(0); cx.notify(); });
+    this.input.on("submit", () => { const items = this.items(); this.choose(items[this.litRow(items)]); });
     this.input.focus();
     this.panel = null;
     this.panelAt = 0;
@@ -154,6 +158,13 @@ class Picker extends View {
     await this.captureKeys(false);
   }
 
+  light(i) { this.at = i; this.lit = null; }
+  litRow(items) {
+    const was = this.lit, i = was && (this.at !== null || this.awayMoved()) ? items.findIndex((r) => rowId(r) === was.id) : -1;
+    return i >= 0 ? i : litOf(this.at, items);
+  }
+  awayMoved() { return Boolean(this.lit) && this.lit.away !== this.awayNames; }
+
   afterDraw(cx, fn) {
     this.later = fn;
     if (this.queued) return;
@@ -163,12 +174,15 @@ class Picker extends View {
 
   items(given) {
     const ctx = given ?? lists();
-    const q = this.filter.toLowerCase(), ps = ctx.panes, all = ctx.terminals, ags = ctx.agents, sp = spaces();
-    const name = namer({ terminals: all, agents: ags, spaces: sp }), kids = subAgents(ags, all);
-    const sessions = sessionStatuses({ spaces: sp, panes: ps, terminals: all });
-    const mine = sp.find((s) => s.active)?.machine ?? null;
+    const q = this.filter.toLowerCase(), ps = ctx.panes, all = ctx.terminals, ags = ctx.agents, ms = machines(), every = spaces();
+    const away = awayOf(ms), sp = every.filter((s) => !away.has(s.machine ?? null));
+    this.away = away;
+    this.awayNames = JSON.stringify([...away]);
+    const name = namer({ terminals: all, agents: ags, spaces: every }), kids = subAgents(ags, all);
+    const sessions = sessionStatuses({ spaces: sp, panes: ps, terminals: all, machines: ms });
+    const mine = every.find((s) => s.active)?.machine ?? null;
     const rank = (s) => (s.active ? 0 : (s.machine ?? null) === mine ? 1 : 2);
-    const rows = [...sp].sort((a, b) => rank(a) - rank(b) || (a.machine ?? "").localeCompare(b.machine ?? "")).flatMap((s) => s.tabs.flatMap((c) =>
+    const rows = spaceOrder(sp, shared(ORDER_KEY)).sort((a, b) => rank(a) - rank(b)).flatMap((s) => s.tabs.flatMap((c) =>
       ((tp) => {
         if (!tp.length) return [];
         const isAgent = (p) => ctx.index.byPane.has(p.pane);
@@ -222,7 +236,7 @@ class Picker extends View {
     return h_flex().id(item.key).w_full().h(ROW).px(8).py(6).gap(8).rounded(6).items_center().flex_none()
       .role("button").accessibility_label(item.label)
       .when(on, (el) => el.bg(t.selected))
-      .on_hover((over, cx) => { if (over && lit !== i) { this.at = i; cx.notify(); } })
+      .on_hover((over, cx) => { if (over && lit !== i) { this.light(i); cx.notify(); } })
       .on_click(() => this.choose(item))
       .child(h_flex().w(16).h(20).pt(2).self_start().flex_none().items_center().justify_center()
         .child(svg(`mods/kchg-picker/icons/${item.icon}.svg`).size(16).text_color(on ? t.foreground : t.muted)))
@@ -252,9 +266,9 @@ class Picker extends View {
     return h_flex().id(item.key).w_full().h(ROW).px(8).py(6).gap(8).rounded(6).items_center().flex_none()
       .role("button").accessibility_label(item.back ? `Back to ${item.label}` : item.label)
       .when(on, (el) => el.bg(t.selected))
-      .on_hover((over, cx) => { if (over && lit !== i) { this.at = i; cx.notify(); } })
+      .on_hover((over, cx) => { if (over && lit !== i) { this.light(i); cx.notify(); } })
       .on_click(() => this.choose(item))
-      .on_mouse_down("right", (e, cx) => { cx.stop_propagation(); this.at = i; this.panel = null; this.togglePanel(item, cx); })
+      .on_mouse_down("right", (e, cx) => { cx.stop_propagation(); this.light(i); this.panel = null; this.togglePanel(item, cx); })
       .child(look)
       .child(v_flex().flex_1().min_w(0)
         .child(h_flex().min_w(0).gap(6).items_center()
@@ -333,15 +347,15 @@ class Picker extends View {
       let said;
       if (a.id === "pin") { setShared("agents.pins", on ? pins.filter((x) => !r.terms.includes(x)) : [...pins, r.terms[0]]); said = on ? "Unpinned" : "Pinned"; }
       else {
-        const i = pins.findIndex((x) => r.terms.includes(x)), j = i - 1;
+        const i = pins.findIndex((x) => r.terms.includes(x)), away = awayOf(machines()), j = pins.slice(0, Math.max(0, i)).map((x) => !onAway(away, x)).lastIndexOf(true);
         if (i < 0 || j < 0) said = "Already first";
-        else { [pins[i], pins[j]] = [pins[j], pins[i]]; setShared("agents.pins", pins); said = "Moved up"; }
+        else { pins.splice(j, 0, ...pins.splice(i, 1)); setShared("agents.pins", pins); said = "Moved up"; }
       }
       this.flash = { key: r.key, text: said };
       cx?.timer.after(1600, (cx) => { if (this.flash?.key === r.key && this.flash.text === said) { this.flash = null; cx.notify(); } });
       if (this.panel) this.togglePanel(null, cx);
       const at = this.items().findIndex((x) => x.key === r.key);
-      if (at >= 0) this.at = at;
+      if (at >= 0) this.light(at);
       cx?.timer.after(16, (cx) => { this.input.focus(); cx.notify(); });
       return cx?.notify();
     }
@@ -472,7 +486,11 @@ class Picker extends View {
     drawLap(this, "lists");
     const items = this.items(this.ctx);
     drawLap(this, "items");
-    const at = litOf(this.at, items);
+    const at = this.litRow(items);
+    if (this.at !== null || this.awayMoved()) this.at = at;
+    this.lit = { id: rowId(items[at]), away: this.awayNames };
+    const open = this.panel, orphan = Boolean(open?.s) && this.away.has(open.s.machine ?? null);
+    if (orphan) afterDraw(cx, (cx) => { if (this.panel === open) this.togglePanel(null, cx); });
     const z = Number(settings()?.zoom) || 1, vp = globalThis.window?.viewport_size?.();
     const win = vp ? { w: Math.floor((vp.width * 0.99) / z), h: Math.floor((vp.height * 0.99) / z) } : { w: 1200, h: 800 };
     const box = cardSize(win);
@@ -494,14 +512,14 @@ class Picker extends View {
         const hit = items[at] && this.actionsFor(items[at]).find((a) => a.hit(e));
         if (hit) { cx.stop_propagation(); return this.act(hit, items[at], cx); }
         const to = step(e, at, items.length);
-        if (to >= 0) this.at = to;
+        if (to >= 0) this.light(to);
         else return;
         cx.stop_propagation();
         cx.notify();
       })
       .child(jumpBox(h_flex().h(36).my(6).flex_none().pl(18).pr(20).gap(8).items_center(), (where, cx) => {
         if (this.panel || this.rec || !items.length) return;
-        this.at = where === "first" ? 0 : items.length - 1;
+        this.light(where === "first" ? 0 : items.length - 1);
         cx.notify();
       })
         .child(svg("mods/kchg-picker/icons/search.svg").size(16).flex_none().text_color(t.dim))
@@ -521,7 +539,7 @@ class Picker extends View {
             .on_click((_e, cx) => this.togglePanel(items[at], cx))
             .child(div().text_color(t.foreground).child("Actions"))
             .child(keycaps(t, ["⌘", "K"], "md")))))
-      .when(Boolean(this.panel), (el) => el.child(this.drawPanel())));
+      .when(Boolean(this.panel) && !orphan, (el) => el.child(this.drawPanel())));
     const out = div().id("picker-window").w(win.w).h(win.h).relative()
       .on_mouse_down("left", () => closeOverlay(props().overlay))
       .child(div().absolute().left(box.left).top(box.top).w(box.w).h(box.h)

@@ -1,9 +1,10 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { localDay } from './time.js';
 
-function finishedOf({ spaces, agents, sessions, kept = {}, now = Date.now() }) {
+function finishedOf({ spaces, agents, sessions, kept = {}, away = new Set(), now = Date.now() }) {
   const today = localDay(now), out = [];
   for (const s of spaces) {
+    if (away.has(s.machine ?? null)) continue;
     for (const tab of s.tabs ?? []) {
       if (tab.status !== "done" && tab.status !== "idle") continue;
       const st = sessions.get(tab.id);

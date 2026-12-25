@@ -4,12 +4,13 @@ import { keyHint } from './keycap.js';
 import { card, cardFoot } from './card.js';
 import { View, div } from 'gpui-kit';
 import { v_flex, h_flex } from 'gpui-base';
-import { props, closeOverlay, focused, checking, setShared, exec, spaces, agents, panes, shared, run, theme, settings } from 'herdr';
+import { props, closeOverlay, focused, machines, spaces, checking, setShared, exec, agents, panes, shared, run, theme, settings } from 'herdr';
 import { ago } from './time.js';
 import { agentFace } from './faces.js';
 import { sessionMark } from './program.js';
 import { brief, NOISE } from './brief.js';
 import { namer } from './name.js';
+import { awayOf } from './away.js';
 import { kbFill } from './tokens.js';
 import { inPocket } from './mode.js';
 import { litCard } from './switchsteps.js';
@@ -26,7 +27,9 @@ class Switcher extends View {
     this.items = this.recent();
     const now = focused()?.tab, k = this.items.findIndex((x) => x.tab === now);
     if (k > 0) this.items.unshift(...this.items.splice(k, 1));
-    this.start = this.items.length > 1 ? 1 : 0;
+    const away = awayOf(machines());
+    this.cardless = spaces().some((s) => s.active && away.has(s.machine ?? null));
+    this.start = this.items.length > 1 && !this.cardless ? 1 : 0;
     this.moved = 0;
     this.previews = {};
     this.handle = cx.focus_handle();
@@ -51,7 +54,7 @@ class Switcher extends View {
   }
 
   recent() {
-    const sp = spaces(), ags = agents(), ps = panes(), name = namer();
+    const away = awayOf(machines()), sp = spaces().filter((s) => !away.has(s.machine ?? null)), ags = agents(), ps = panes(), name = namer();
     const titleOf = (tab, ag) => tab.named ? tab.name : (ag?.title || ((p) => (p ? name(p) : null))(ps.find((p) => p.tab === tab.id && p.focused) ?? ps.find((p) => p.tab === tab.id)) || tab.name);
     const out = [];
     for (const m of shared("kchg-switcher.mru") ?? []) {
@@ -151,7 +154,7 @@ class Switcher extends View {
         .child(this.body(t, it, on))
         .child(h_flex().h(28).px(12).items_center().flex_none().border_t(1).border_color(on ? litLine : t.border).text_size(11).text_color(t.dim)
           .child(this.status(t, it.status, it.status === "done" ? it.since : null)).child(div().flex_1())
-          .child(div().child(i === 0 ? "now" : ago(it.since))));
+          .child(div().child(i === 0 && !this.cardless ? "now" : ago(it.since))));
     });
 
     return v_flex().id("kchg-switcher").size_full().items_center().justify_center()

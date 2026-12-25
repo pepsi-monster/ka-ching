@@ -1,7 +1,7 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { View, div, image, svg } from 'gpui-kit';
 import { v_flex, h_flex, Textarea, TextView, InputState, TextareaState } from 'gpui-base';
-import { shared, nextCommand, layout, exec, setShared, machines, agents, terminals, panes, spaces, run, theme, settings, home } from 'herdr';
+import { shared, nextCommand, layout, exec, setShared, run, theme, settings, home, machines, agents, terminals, panes, spaces } from 'herdr';
 import { sessionStatuses } from './tree.js';
 import { keynavInit, keynavFocus, keynavKeys, keynavBegin, keynavPress, keynavGap, keynavMark, keynavScroll, keynavBoxFocus, keynavBoxBlur, keynavGive as keynavGive$1 } from './keynav.js';
 import { tabKeysInit, tabKeys, panelHead, headTool, panelBar, stepTab } from './panelhead.js';
@@ -11,7 +11,7 @@ import { filterBox } from './filterbox.js';
 import { iconButton } from './button.js';
 import { note, sectionHead, HEAD_H } from './heading.js';
 import { took, stamp, dayLabel, clock } from './time.js';
-import { faceMap, agentFace, face, OWNER_KEY, ownerFace, markStack, STACK_ROOMY, STACK_TIGHT } from './faces.js';
+import { agentFace, face, OWNER_KEY, ownerFace, markStack, faceMap, STACK_ROOMY, STACK_TIGHT } from './faces.js';
 import { statusLight, FACE_SIZE, statusColor, BIG_COL, askSprite } from './marks.js';
 import { loadProfile, ownerName, openProfile } from './profile.js';
 import { heldRows, listTabOf, linesBack, passOn, chatOnScreen, capMap, RELAY, RELAY_MS, RELAY_DONE, byRecent, retryWait, slimItem, chatKeyRoute, winStart, LIST_TABS, pagedAfter, winPrepend, holdRows, winArrive, PINNED, sendOutcome, reveals, revealPlan, revealSteps, talkIsFor, revealEvery, takesRelay, endedNow, realEndLive, roomRecord, leftRoom, seesTurn, pocketMode, twoPanes, STICKERS, unreadCount, findHint, inListTab, rankRooms, stickerPath, readError, stickerLine, newSent, picturesInText, talkNote, belowFrom, onItsWay, bubbleStage, fromTopOf, workingSplit, winRange, winUp, winDown, rowsHeight, fromBottomOf, winEdge, revealShown, opensLink, maxFromBottom, wheel, readingAfterBelow, bubbleCaps, picsToShow, pictureBox, SENT_LABEL, wordsBeside, statePlace, stepLine, apartOne, stickerOf as stickerOf$1, cached, hardBreaks, plainHeadings, loneTildes, mdParts, bubbleWidth, plainLinks, picPaths } from './logic.js';
@@ -19,6 +19,7 @@ export { namesForAddresses, withoutPicPaths } from './logic.js';
 import { SEND_DIR, fromPath, pictureOf, thumbSize, fromTranscript } from './images.js';
 import { livePingsNow, askStands, askFile, clearPing, pings } from './pings.js';
 import { livePings } from './pingdata.js';
+import { awayOf, onAway } from './away.js';
 import { loadState, saveState } from './state.js';
 import { sendFromBox, wordsBack, samePics, stampAtSend, sendLine, presser, fileEnd } from './sending.js';
 import { questionLine, screenQuestion, promptHeld, questionShape, pressAnswer, permissionOf, filedQuestion, pressPermission } from './question.js';
@@ -57,7 +58,12 @@ const RUN_GAP = 24;
 const LINE_GAP = 8;
 const READERS = 4;
 const SETTLE = 1500;
-const readKey = (ag) => (ag.status === "working" ? "working" : `${ag.status}:${ag.seq ?? ""}`);
+const readKey = (ag) => (ag.away ? "away" : ag.status === "working" ? "working" : `${ag.status}:${ag.seq ?? ""}`);
+function readLists() {
+  const ms = machines() ?? [], away = awayOf(ms), ags = agents();
+  return { spaces: spaces(), panes: panes(), terminals: terminals(), machines: ms, faces: faceMap(),
+    agents: away.size ? ags.map((a) => (onAway(away, a.address) ? { ...a, status: null, away: true } : a)) : ags };
+}
 const answerWords = (x) => {
   const q = x.question ? `“${x.question}”` : "its question";
   return x.declined ? `You declined ${q}` : `You answered ${q}: ${String(x.text ?? "").replace(/\s+/g, " ")}`;
@@ -222,7 +228,7 @@ class Chat extends View {
     });
   }
   command(c, cx) {
-    if (!this.ctx) this.ctx = { spaces: spaces(), panes: panes(), terminals: terminals(), agents: agents(), machines: machines() ?? [], faces: faceMap() };
+    if (!this.ctx) this.ctx = readLists();
     if (c === "back" && this.mode !== "list") this.toList(cx);
     if (c === "focus") { if (this.mode === "room") keynavGive(this, this.say); else keynavFocus(this); cx.notify(); }
     if (typeof c === "string" && c.startsWith("room:")) {
@@ -257,6 +263,7 @@ class Chat extends View {
   }
 
   want(it, cx) {
+    if (it.ag.away) return;
     const r = this.rooms.get(it.ag.address);
     if (r && r.for === readKey(it.ag)) {
       if (!r.error || r.error === "codex") return;
@@ -932,13 +939,13 @@ class Chat extends View {
     if (shown && this.talkFor !== readKey(shown.ag)) {
       const was = this.talkFor;
       this.talkFor = readKey(shown.ag);
-      this.load(shown.ag, cx);
+      if (!shown.ag.away || was === null) this.load(shown.ag, cx);
       if (shown.ag.status === "blocked") this.readBlocked(shown.ag, cx);
       if (was && was.split(":")[0] !== shown.ag.status && (shown.ag.status === "done" || shown.ag.status === "idle")) cx.timer.after(SETTLE, (cx) => { if (this.open === shown.ag.address) this.load(shown.ag, cx); });
     }
     shown = this.mode === "room" ? list.find((x) => x.key === this.open) ?? null : null;
     const heldHere = Boolean(shown) && talkIsFor(this.talk, shown.ag?.address);
-    if (seesTurn({ held: heldHere, error: this.talk?.error, status: shown?.ag?.status, onScreen: chatOnScreen(layout()),
+    if (!shown?.ag.away && seesTurn({ held: heldHere, error: this.talk?.error, status: shown?.ag?.status, onScreen: chatOnScreen(layout()),
       stale: this.talk?.stale, atNewest: (this.fromBottom ?? 0) <= PINNED, last: this.talk?.items?.[this.talk.items.length - 1] ?? null,
       reads: shown && this.reads?.address === shown.ag.address && this.reads.at === readKey(shown.ag) ? this.reads.n : 0 })) this.seeTurns([shown.ag.address], this.reads.turn);
     const question = shown ? this.questionOf(shown) : null;
@@ -956,7 +963,7 @@ class Chat extends View {
     return this.draw(cx);
   }
   draw(cx) {
-    this.ctx = { spaces: spaces(), panes: panes(), terminals: terminals(), agents: agents(), machines: machines() ?? [], faces: faceMap() };
+    this.ctx = readLists();
     drawLap(this, "lists");
     this.drawRows = null;
     this.workingShown = false;
@@ -1071,7 +1078,7 @@ class Chat extends View {
   pingsNow() {
     const c = this.ctx;
     if (!c) return livePingsNow();
-    if (!c.pings) { const live = new Set((c.agents ?? []).map((a) => a.address)); c.pings = livePings(pings(), (a) => live.has(a)); }
+    if (!c.pings) { const live = new Set((c.agents ?? []).filter((a) => !a.away).map((a) => a.address)); c.pings = livePings(pings(), (a) => live.has(a)); }
     return c.pings;
   }
   ownerNow() {
@@ -1101,7 +1108,8 @@ class Chat extends View {
     const last = it.last;
     const r = it.room;
     if (r?.error === "codex") return "Codex: not readable yet";
-    if (r?.error) return readError(r.error, farName(it.key));
+    if (it.ag.away && !last) return `${farName(it.key)} is offline`;
+    if (r?.error && !it.ag.away) return readError(r.error, farName(it.key));
     if (!last) return r && "last" in r ? "No messages yet" : "";
     if (last.who === "you") return `You: ${oneLine(shortMentions(last.text, { markdown: false }))}`;
     if (last.who === "answer") return answerWords(last);
@@ -1304,6 +1312,7 @@ class Chat extends View {
       msgs.push(this.winRow(i, out, `${this.open}#${itemKey(x)}`));
     });
     if (!following) msgs.push(this.morePages(t, "down"));
+    else if (it.ag.away && items.length) msgs.push(this.sysLine(t, `${farName(this.open)} is offline: these lines are from before.`));
     else if (talk?.stale && items.length) msgs.push(this.sysLine(t, `${talk.stale === "unreachable" ? `${farName(this.open)} didn't answer` : "This couldn't be read just now"}: these lines are from before.`));
     if (split == null) split = msgs.length;
     if (following) {

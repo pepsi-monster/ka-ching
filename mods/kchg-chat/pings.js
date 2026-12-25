@@ -1,10 +1,11 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
-import { agents, exec, shared, appHome } from 'herdr';
+import { machines, agents, exec, shared, appHome } from 'herdr';
 import * as fs from 'fs/promises';
 import { livePings, sameAsk, PINGS } from './pingdata.js';
+import { awayOf, onAway } from './away.js';
 
 const livePingsNow = () => {
-  const live = new Set(agents().map((a) => a.address));
+  const away = awayOf(machines()), live = new Set(agents().map((a) => a.address).filter((a) => !onAway(away, a)));
   return livePings(pings(), (a) => live.has(a));
 };
 const pingDir = () => `${appHome()}/data/kchg-chat/pings`;
