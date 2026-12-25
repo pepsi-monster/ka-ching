@@ -23,16 +23,17 @@ sub run { return done(start(@_)) }
 sub look {
   my $l = parsed(run('hc', 'ls', '--json')); return undef unless $l && ref $l->{terminals} eq 'ARRAY';
   my %t = map { $_->{address} => { where => $_->{where} } } grep { ref $_ eq 'HASH' && ($_->{address} // '') =~ /^\w+$/ && ($_->{state} // '') eq 'live' } @{$l->{terminals}};
-  my @ats = sort keys %t;
-  while (my @few = splice @ats, 0, 8) { my @p = map { [$_, start('hc', 'get', $_, '--json')] } @few; $t{$_->[0]}{get} = parsed(done($_->[1])) for @p }
-  my %pid;
-  for my $x (values %t) {
-    my $g = $x->{get} or next; my $f = ref $g->{foreground} eq 'HASH' ? $g->{foreground} : {};
-    $x->{app} = $g->{status}{app} if ref $g->{status} eq 'HASH' && $g->{status}{app};
-    $x->{argv} = ref $f->{argv} eq 'ARRAY' ? [map { $_ // '' } @{$f->{argv}}] : []; $x->{cwd} = $f->{cwd};
-    $x->{first} = num($g->{pid}); $x->{front} = num($f->{pid}); $pid{$_} = 1 for grep { $_ } $x->{first}, $x->{front};
-  }
+  my @ats = sort keys %t; my %pid;
+  while (my @few = splice @ats, 0, 8) { my @p = map { [$_, start('hc', 'get', $_, '--json')] } @few; $pid{$_} = 1 for map { said($t{$_->[0]}, parsed(done($_->[1]))) } @p }
   return (\%t, \%pid);
+}
+sub said {
+  my ($x, $g) = @_; delete @$x{qw(get app argv cwd first front)};
+  if (!$g || $g->{error}) { $x->{gone} = 1 if $g && ref $g->{error} eq 'HASH' && ($g->{error}{kind} // '') eq 'not_found'; return () }
+  my $f = ref $g->{foreground} eq 'HASH' ? $g->{foreground} : {}; $x->{get} = $g;
+  $x->{app} = $g->{status}{app} if ref $g->{status} eq 'HASH' && $g->{status}{app};
+  $x->{argv} = ref $f->{argv} eq 'ARRAY' ? [map { $_ // '' } @{$f->{argv}}] : []; $x->{cwd} = $f->{cwd};
+  $x->{first} = num($g->{pid}); $x->{front} = num($f->{pid}); return grep { $_ } $x->{first}, $x->{front};
 }
 sub num { return ($_[0] // '') =~ /^([1-9][0-9]*)$/ ? $1 : 0 }
 sub born {
@@ -126,22 +127,30 @@ sub judge {
   return line_for($e, $sh);
 }
 sub words_there {
-  my @l = grep { /\S/ } split /\n/, run('hc', 'read', $_[0]); my $l = $l[-1] // return 0; $l =~ s/\s{3,}\S.*$//;
+  my $r = parsed(run('hc', 'read', $_[0], '--json')); return undef if !$r || !defined $r->{text} || ref $r->{text} || (exists $r->{complete} && !$r->{complete});
+  my @l = grep { /\S/ } split /\n/, $r->{text}; my $l = $l[-1] // return 0; $l =~ s/\s{3,}\S.*$//;
   return $l =~ /[%\$#>\x{276f}\x{00bb}\x{203a}\x{03bb}]\s+\S[^%\$#>\x{276f}\x{00bb}\x{203a}\x{03bb}]*$/ || $l =~ /[%\$#>\x{276f}]\s+\S.*[^%\$#>\x{276f}\s]\s*$/ ? 1 : 0;
 }
+sub unsure { my ($x, $born) = @_; return !$x->{get} || ($x->{app} && !$born->{$x->{front}}) }
 sub plan {
   my $only = shift;
   my $m = list() or return 'No list yet: it is written every few minutes while this layout is open'; my ($t, $pid) = look();
   my $core = core(); return "hc didn't answer, so nothing can be checked" unless $t && defined $core;
   return 'The list is of another Herdr, not of this one' unless $core eq ($m->{core} // '');
   my $born = born($pid); my (%open, %twin, @back, @left);
-  for my $at (sort keys %$t) { next unless $t->{$at}{app} && $born->{$t->{$at}{front}}; my ($id) = conversation($t->{$at}); $open{$id} = $t->{$at}{where} // $at if $id }
+  my @again = grep { unsure($t->{$_}, $born) || !$t->{$_}{front} } sort keys %$t; nap(0.3) if @again;
+  for my $at (@again) { my %p = map { $_ => 1 } said($t->{$at}, parsed(run('hc', 'get', $at, '--json'))); $born = { %$born, %{born(\%p)} }; delete $t->{$at} if $t->{$at}{gone} }
+  for my $at (sort keys %$t) {
+    my $x = $t->{$at}; return "hc doesn't answer for " . ($x->{where} // $at) . ', where one of them could be open. Ask again, or close that tab' if unsure($x, $born);
+    my ($id) = $x->{app} ? conversation($x) : ();
+    $open{$_} //= $x->{where} // $at for $id ? $id : grep { good($_) } map { split /=/ } @{$x->{argv}};
+  }
   for my $at (sort order keys %{$m->{terminals}}) {
     my $e = $m->{terminals}{$at}; next unless ref $e eq 'HASH' && $e->{app} && $at =~ /^\w+$/;
     my ($line, $why) = judge($at, $e, $t, $born, \%open); next unless defined $line || defined $why;
     my %r = (address => $at, where => ($t->{$at} && $t->{$at}{where}) // $e->{where} // $at);
     ($line, $why) = (undef, "the same conversation as $twin{$e->{id}}") if defined $line && $twin{$e->{id}};
-    ($line, $why) = (undef, 'words stand at its prompt') if defined $line && ($only // $at) eq $at && words_there($at);
+    if (defined $line && ($only // $at) eq $at) { my $words = words_there($at); ($line, $why) = (undef, defined $words ? 'words stand at its prompt' : "its screen can't be read") if $words || !defined $words }
     if (defined $line) { $twin{$e->{id}} = $r{where}; push @back, { %r, name => $NAME{$e->{app}}, app => $e->{app}, line => $line } } else { push @left, { %r, why => $why } }
   }
   return (undef, \@back, \@left);
@@ -211,7 +220,8 @@ function restoreAsk(plan) {
   if (plan?.error) return { toast: cant(plan.error) };
   const back = plan?.restore ?? [], left = plan?.left ?? [];
   if (!back.length && !left.length) return { toast: { title: "Nothing to restore", body: "Every session on the list is running." } };
-  const rows = [...back.map((x) => ({ title: `${x.where} · ${x.name}`, line: x.line })), ...left.map((x) => ({ title: x.where, why: `Left alone: ${x.why}` }))];
+  const alone = left.map((x) => ({ title: x.where, why: x.why[0].toUpperCase() + x.why.slice(1) })), lines = back.map((x) => ({ title: `${x.where} · ${x.name}`, line: x.line }));
+  const rows = [...(left.length ? [{ head: `Left alone (${left.length})` }, ...alone] : []), ...(left.length && back.length ? [{ head: `To bring back (${back.length})` }] : []), ...lines];
   if (!back.length) return { title: "Nothing to restore", rows, none: true };
   return { title: `Restore ${many(back.length)}?`, rows,
     detail: "Each line is typed into that tab's shell, one every 3 seconds, and only if nothing else runs there by then. The agents start in their default permission mode." };
@@ -241,4 +251,4 @@ async function runRestore({ notify }) {
   notify(restoreSaid(await ask("run", { lines })));
 }
 
-export { MAP_EVERY, MAP_FAILS, MAP_FIRST, MAP_LOOK, SCRIPT, askRestore, keepResumeMap, restoreAsk, restoreCall, restoreSaid, runRestore };
+export { MAP_EVERY, MAP_FAILS, MAP_FIRST, MAP_LOOK, SCRIPT, ask, askRestore, keepResumeMap, restoreAsk, restoreCall, restoreSaid, runRestore };

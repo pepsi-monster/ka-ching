@@ -228,7 +228,7 @@ Herdr may stay open: it takes the new files by itself.
 5. **The theme:** copy `themes/ka-ching.json` over theirs.
 6. **The layout and the keys hold what the person chose:** their theme, widths and order of buttons, their shortcuts. So
    never copy `layouts/ka-ching.json` or `keys.json` over theirs. Compare the two files as the old version shipped them,
-   `mods/kchg-keys/shipped/` in your copy, with the same two here. (1.0 and 1.1 have no such folder. Their keys are those here, unchanged to 1.3.
+   `mods/kchg-keys/shipped/` in your copy, with the same two here. (1.0 and 1.1 have no such folder. Their keys are those here, unchanged to 1.4.
    1.1's layout is the one here too; 1.0's is the same without the block `usage`, which stands after `activity`.) No difference:
    leave theirs alone. Else bring in only what differs between those two, in one write:
    - The layout: a block that is new, at its place; one that went, out; a value that changed, if theirs is still the old one.

@@ -196,10 +196,10 @@ function mergeHeld(c, got) {
 }
 const isPrompt = (l) => (l.includes('"type":"user"') || l.includes('"type":"queued_command"')) && !l.includes('"isMeta":true');
 const prompts = (lines) => lines.reduce((n, l) => n + (isPrompt(l) ? 1 : 0), 0);
-function nextHeld(was, got, max) {
+function nextHeld(was, got, max, reading = false) {
   const next = mergeHeld(was, got);
   const same = was && next.path === was.path;
-  next.paged = Boolean(same && (next.start < was.start || (was.paged && next.start <= was.start)));
+  next.paged = Boolean(same && (next.start < was.start || (was.paged && next.start <= was.start) || (reading && prompts(next.lines) > max)));
   return next.paged ? next : trimHeld(next, max);
 }
 function trimHeld(c, max) {

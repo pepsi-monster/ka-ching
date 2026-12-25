@@ -3,6 +3,7 @@ import { View, svg, div } from 'gpui-kit';
 import { theme, props, settings, closeOverlay, run } from 'herdr';
 import { stopsInit, stopsEnd, focusRoot, onStop } from './focus.js';
 import { dialogFrame, dialogHead, PAD, dialogFoot, dialogButton } from './dialog.js';
+import { subHead } from './heading.js';
 import { guard } from './drawguard.js';
 
 class Confirm extends View {
@@ -28,7 +29,7 @@ class Confirm extends View {
       })
       .child(dialogHead(t, this, { mark: svg("mods/kchg-icons/triangle-alert.svg").size(14).flex_none().text_color(t.blocked ?? t.ansi1), title: p.title ?? "Are you sure?", onClose: done }))
       .child(div().id("confirm-detail").px(PAD).pb(PAD).max_h(384).overflow_y_scrollbar().text_color(t.muted)
-        .children((p.rows ?? []).map((r) => div().pb(12)
+        .children((p.rows ?? []).map((r) => r.head ? subHead(t, { name: r.head, indent: 0, color: t.muted }) : div().pb(12)
           .child(div().text_size(13).text_color(r.line ? t.foreground : t.muted).child(r.title))
           .children(r.line ? [div().text_size(12).font_family(settings().font_family ?? "JetBrains Mono").text_color(t.muted).child(r.line)] : [])
           .children(r.why ? [div().text_size(12).text_color(t.dim).child(r.why)] : [])))

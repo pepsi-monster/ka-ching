@@ -505,7 +505,7 @@ class Chat extends View {
     if (this.listTab === "unread") { (this.unreadKeep ??= new Set()).add(key); if (this.unreadKeep.size > 50) this.unreadKeep.delete(this.unreadKeep.values().next().value); }
     this.open = key; this.mode = "room"; this.openSeen = false; this.starting = null;
     this.whos?.delete(key); this.asked1 = null; this.asked?.clear();
-    roomOpened(key);
+    roomOpened(key, () => this.readingBack());
     this.enteredAt = Date.now(); cx.timer.after(HELD_MS + 20, (cx) => cx.notify());
     this.win = winStart(); this.winWhole = false; this.rowH = new Map(); this.fixRows = null;
     const tail = tailFor(key);
@@ -643,8 +643,10 @@ class Chat extends View {
   }
   toNewest() {
     this.fromBottom = 0; this.fromTop = null; this.newBelow = 0; this.pagedOlder = false; this.belowItems = 0; this.win = winStart(); this.fixRows = null;
-    if (this.open && true) roomSettled(this.open).catch(() => {});
+    this.settle();
   }
+  settle() { if (this.open && true) roomSettled(this.open).catch(() => {}); }
+  readingBack() { return this.fromBottom > PINNED || this.win?.to != null; }
   leaving() {
     const key = this.mode === "room" ? this.open : null;
     this.reveal = null;
@@ -1514,7 +1516,9 @@ class Chat extends View {
   }
 
   setPlace(fromBottom) {
+    const was = this.fromBottom;
     this.fromBottom = fromBottom;
+    if (was > PINNED && fromBottom <= PINNED && this.win?.to == null) this.settle();
     this.fromTop = fromBottom > PINNED ? fromTopOf(fromBottom, this.viewH, this.contentH) : null;
   }
   winTotal() {

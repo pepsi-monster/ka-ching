@@ -102,6 +102,8 @@ Update my KA-CHING! from GitHub, pepsi-monster/ka-ching, as its RECIPE.md says u
 `cat ~/.config/herdr-app/mods/kchg-keys/version.txt`. No such file? Then it is 1.0 or 1.1. KA-CHING! never looks for a new
 version itself.
 
+- **1.4** Bringing sessions back after a reboot: the ones left alone come first in the card, and it leaves alone any tab whose
+  screen can't be read or whose conversation could be open already. Reading far back in a long Ka-Chat! talk stays put.
 - **1.3** Machines can be dragged into another order in the sidebar. Sessions on a machine that can't be reached show no
   status, and aren't in ⌘P or ⌃Tab until it's back.
 - **1.2** The version, at the foot of the keys and in a file, this way to update, and a picture for Ka-Tick!'s example.

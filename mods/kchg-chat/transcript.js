@@ -54,9 +54,10 @@ function prune() {
   for (const a of heldToDrop(entries, { open: openNow, recent: RECENT, ceiling: HELD_CEILING })) held.delete(a);
 }
 let openSeq = 0;
-function roomOpened(address) { opened.set(address, ++openSeq); openNow = address; }
+let openBack = null;
+function roomOpened(address, back = null) { opened.set(address, ++openSeq); openNow = address; openBack = back; }
 async function roomSettled(address, left = false) {
-  if (left && openNow === address) openNow = null;
+  if (left && openNow === address) { openNow = null; openBack = null; }
   const c = held.get(address) ?? (left ? null : await onDisk(address));
   if (c?.paged) await keepHeld(address, unpaged(c, ROOM_TURNS * 2), true);
   prune();
@@ -136,7 +137,7 @@ async function runNow(asks, machine, pause) {
         const m = lines[i + 3].match(/^(\d+)\t(\{.*)$/);
         if (m) { got.offs.push(Number(m[1])); got.lines.push(capLine(m[2])); }
       }, pause);
-      const was = held.get(address) ?? await onDisk(address, pause), next = nextHeld(was, got, ROOM_TURNS * 2);
+      const was = held.get(address) ?? await onDisk(address, pause), next = nextHeld(was, got, ROOM_TURNS * 2, openNow === address && Boolean(openBack?.()));
       const talk = await talkFrom(next, pause);
       if (joined.get(address) !== at.get(address)) { out.set(address, STALE); continue; }
       out.set(address, keepTail(address, talk));
