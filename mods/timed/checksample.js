@@ -18,7 +18,9 @@ function checkSample() {
     job("sample-off", { state: "off", machine: AWAY, last_outcome: "unclear" }),
   ] });
   const long = "There is no job with that id any more: it may have been removed from another session while the panel was open; the list is read again now.";
-  return { st: { data, at: 1, error: "Couldn't read the timed list", hint: null },
+  const there = cleanData({ clock: { running: true }, jobs: [job("sample-far", { machine: "studio" }), job("sample-far-off", { state: "off", machine: "studio" })] });
+  for (const j of there.jobs) Object.assign(j, { id: `studio/${j.id}`, far: "studio" });
+  return { st: { data, at: 1, error: "Couldn't read the timed list", hint: null }, far: { studio: { data: there, at: 1, error: "Can't be reached" } }, peeked: { studio: true },
     sw: { "sample-quiet": { state: "working", act: "off" }, "sample-off": { state: "refused", act: "on", error: long, at: 0 } } };
 }
 

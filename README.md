@@ -19,7 +19,8 @@ who works, who needs you and who is done, and Ka-Chat! lets you talk to a sessio
   *Change avatar…*, to roll another or choose hair, eyes, clothes, glasses and hat yourself.
 - **Ka-Tick!** Ask a session to watch something ("every hour, tell me when fewer than 5 are left"). It writes
   a small script, you turn it on, and you hear of it only when the script finds something: by a notice, or by the session
-  that is woken to look. No AI runs until then. Runs only while KA-CHING! is open.
+  that is woken to look. No AI runs until then. Runs only while KA-CHING! is open. If another Mac in your Herdr has
+  KA-CHING! too, the panel also shows that Mac's jobs, to look at only.
 - **Usage.** How much of your limits Claude Code, Codex and Antigravity have used, on this Mac's logins: the numbers at the
   bottom of the sidebar, a click shows the 5-hour window and the week of each. No login is read for it.
 - **⌘P.** Sessions and commands in one search. ⌘K on a command sets a shortcut for it.
@@ -129,6 +130,11 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
     those conversations' files, for their folder and model.
   - Pictures that a conversation names or holds: they show without a click. A path in your own lines may be anywhere, one
     in a session's lines has to be in that session's folder. The clipboard's picture, when you paste one.
+  - For Ka-Tick!, on each other machine in your Herdr, while the panel is open and at most once a minute: whether it has a
+    Ka-Tick! of its own, and then that list, the whole of `data/timed/state.json` and `clock.json` in its Herdr home. It
+    shows them under that machine's name. It writes nothing there, turns nothing on or off there and runs no script of
+    theirs; what it read is kept in memory only, until Herdr closes or the machine is taken out of it. In the same way,
+    someone who has this Mac in their Herdr sees your jobs: their titles, conditions, instructions and last results.
   - For USAGE: the limits in the last lines of Codex's newest session files (`~/.codex/sessions`), and what the script in
     Claude Code's status line kept, if you put it there. That script gets what Claude Code hands every status line, reads the end of
     that session's conversation for the time of its last answer, and keeps two percentages and when they start anew. No
@@ -159,8 +165,7 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
     never sent again by itself.
   - Pictures for a session on another machine are copied there before that look. If the line then doesn't go, they are there
     all the same.
-- **Ka-Tick!** runs the scripts that you turned on, as you, and nothing else; one is there to try, *This Mac: disk almost
-  full*, off. The panel shows each script's path before you turn it on. Turned on, a script runs once right away, then at its times.
+- **Ka-Tick!** runs the scripts that you turned on, as you, and nothing else; one is there to try, *Disk: almost full*, off. The panel shows each script's path before you turn it on. Turned on, a script runs once right away, then at its times.
   A script that was changed since doesn't run: its job waits for you again, and the panel says so. A job can type its
   message into one session, the one that added it; if that terminal is gone, into the only agent in a tab of the same name
   in the same space, and else into none. The session makes the job, Ka-Tick! lays down the form: every job is one
@@ -176,7 +181,8 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
   - `data/kchg-avatar`, `data/kchg-avatar-preview`: the faces. `data/kchg-tree`, `data/kchg-activity`, `data/kchg-heading`:
     what is folded, how far you scrolled, and when you last looked at a pane. In `data/kchg-heading/sessions.json`, for
     each tab of this Mac with an agent: its name, folder and conversation id, and when it was last seen (two weeks at most).
-  - `data/timed`: the timed jobs, what came of them, and what their scripts printed (the words of the last few, cut).
+  - `data/timed`: the timed jobs, what came of them, and what their scripts printed (the words of the last few, cut); which
+    machines you folded in the panel.
   - Values in Herdr's `shared.json`: whose face is which, your pins and your name, the last tabs you were in, how the window
     is set, the last 20 messages of the room that is open, the last line, the time and what you have read of each room, and
     the open questions with their answers to press.

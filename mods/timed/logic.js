@@ -1,9 +1,13 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { dayLabel, clock } from './time.js';
+import { TIMED_AT } from './ours.js';
 
 const NAME = "Ka-Tick!";
 const ONLY_WHILE = "Runs only while KA-CHING! is open";
 const TOLD = "in a notice";
+const seat = (m) => (m in TIMED_AT ? TIMED_AT[m] : m || null);
+const machineName = (m) => (seat(m) ?? ("This Mac")).toUpperCase();
+const there = (j, words) => (j.far ? words.replace("told you", "told") : words);
 
 const TIMED_CMD = ["timed"];
 const READ_EVERY = 5000;
@@ -84,13 +88,29 @@ function withJob(data, id, job) {
   const jobs = job ? data.jobs.map((j) => (j.id === id ? job : j)) : data.jobs.filter((j) => j.id !== id);
   return { ...data, jobs };
 }
-
-function sections(data) {
-  const jobs = data?.jobs ?? [], by = new Map(), waits = jobs.filter((j) => j.state === "proposed");
-  for (const j of jobs) if (j.state !== "proposed") { const s = spaceName(j); by.set(s, [...(by.get(s) ?? []), j]); }
+const waiting = (jobs) => (jobs.length ? [{ key: "waiting", name: "Waiting for you", space: null, jobs }] : []);
+function bySpace(jobs, headed = false) {
+  const by = new Map();
+  for (const j of jobs) { const s = spaceName(j); by.set(s, [...(by.get(s) ?? []), j]); }
   const names = [...by.keys()].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
-  return [...(waits.length ? [{ key: "waiting", name: "Waiting for you", space: null, jobs: waits }] : []),
-    ...names.map((n) => ({ key: `space:${n}`, name: n || ("This Mac"), space: n, jobs: [...by.get(n).filter((j) => j.state !== "off"), ...by.get(n).filter((j) => j.state === "off")] }))];
+  return [...names.map((n) => ({ key: `space:${n}`, name: n || (headed ? "No space" : "This Mac"), space: n, jobs: [...by.get(n).filter((j) => j.state !== "off"), ...by.get(n).filter((j) => j.state === "off")] }))];
+}
+
+function byMachine(st, far, now = Date.now()) {
+  const away = false, by = new Map(), seen = (words, at) => (at ? `${words} · as seen at ${shortTime(new Date(at).toISOString(), now)}` : words);
+  const mine = st.data?.jobs ?? [], up = away ? [] : mine.filter((j) => j.state === "proposed");
+  for (const j of mine) { const on = seat(j.machine); by.set(on, [...(by.get(on) ?? []), ...(up.includes(j) ? [] : [j])]); }
+  const own = [...by].map(([on, jobs]) => ({ on, far: false, stale: away, jobs, tip: null,
+    line: null }));
+  const others = Object.entries(far).filter(([, f]) => f.error || f.data?.jobs.length).map(([on, f]) => ({ on, far: true, stale: Boolean(f.error), jobs: f.data?.jobs ?? [], tip: null,
+    line: f.error ? seen(f.error, f.at) : f.data.clock.running ? null : "KA-CHING! isn't open there, so nothing runs" }));
+  const all = [...own, ...others].sort((a, b) => (b.on === null) - (a.on === null) || a.on.localeCompare(b.on));
+  return { heads: all.length > 1 || all.some((g) => g.far || g.stale), waiting: up, groups: all.filter((g) => g.jobs.length || g.line) };
+}
+function findIn(m, q) {
+  if (!q) return m;
+  const hit = (jobs) => findJobs({ jobs }, q).jobs, named = (j) => m.heads && [machineName(j.machine), j.machine].some((s) => String(s ?? "").toLowerCase().includes(q));
+  return { ...m, waiting: m.waiting.filter((j) => hit([j]).length || named(j)), groups: m.groups.map((g) => ({ ...g, jobs: g.jobs.filter((j) => hit([j]).length || named(j)) })).filter((g) => g.jobs.length) };
 }
 
 function findJobs(data, q) {
@@ -128,7 +148,7 @@ function scheduleWords(j) {
 }
 function whenLines(j, home) {
   const days = daysWords(j.days).replaceAll("–", " to ").replace(/, (?=[^,]*$)/, " and ") || "every day", cap = (s) => s[0].toUpperCase() + s.slice(1);
-  const on = j.machine && j.machine.toLowerCase() !== String(home ?? "").toLowerCase() ? `on the ${j.machine}` : "";
+  const on = !j.far && j.machine && j.machine.toLowerCase() !== String(home ?? "").toLowerCase() ? `on ${machineName(j.machine)}` : "";
   if (!j.every) return [j.at ? `${cap(days)} at ${j.at}` : j.schedule_text || "", cap(on || " ").trim()];
   const [n, unit] = units(j.every), hours = allDay(j.hours) ? "All day" : `From ${hour(j.hours.from)} until ${j.hours.to === 24 || j.hours.to === 0 ? "midnight" : hour(j.hours.to)}`;
   return [n === 1 ? `Every ${unit}` : `Every ${n} ${unit}s`, [`${hours}, ${days}`, on].filter(Boolean).join(", ")];
@@ -145,7 +165,7 @@ const spaceName = (j) => { const t = String(j.target ?? ""), i = t.indexOf(" / "
 function plainMachine(space, home) {
   return (home ?? "").toLowerCase();
 }
-const rowWhere = (j, home) => [scheduleWords(j), j.machine.toLowerCase() === plainMachine(spaceName(j), home) ? "" : j.machine, j.acts.includes("wake") ? "" : "tells you"].filter(Boolean).join(" · ");
+const rowWhere = (j, home, on = null) => [scheduleWords(j), on ?? (j.machine.toLowerCase() === plainMachine(spaceName(j), home) ? "" : machineName(j.machine)), j.acts.includes("wake") ? "" : j.far ? "a notice there" : "tells you"].filter(Boolean).join(" · ");
 const rowWho = (j, space) => [targetName(j), space === null ? spaceName(j) : ""].filter(Boolean).join(" · ");
 const condition = (j) => j.when || (j.check ? "When its check finds something" : "");
 
@@ -169,7 +189,7 @@ function plainOutcome(raw, broken = 0) {
   if (o.startsWith("fired")) return { text: "woke", bad: false };
   if (o.startsWith("broken")) return { text: broken > 1 ? `broken ×${broken}` : "broken", bad: true };
   const skip = /^skipped:\s*(\S+)\s+off$/i.exec(o);
-  if (skip) return { text: `${skip[1][0].toUpperCase()}${skip[1].slice(1)} off`, bad: false };
+  if (skip) return { text: `${machineName(`${skip[1][0].toUpperCase()}${skip[1].slice(1).toLowerCase()}`)} off`, bad: false };
   if (o === "no-target") return { text: "no session", bad: true };
   if (o.startsWith("send-failed")) return { text: "send failed", bad: true };
   if (o.startsWith("tell-failed")) return { text: "tell failed", bad: true };
@@ -183,9 +203,9 @@ function plainOutcome(raw, broken = 0) {
 
 const SAID = { clear: "nothing found", "still true": "still true, already told", capped: "over the day's limit", kept: "kept: last wake still open", "file changed": "its file changed: not run", "not told": "turned off meanwhile",
   waiting: "waiting for the session", "clear, with errors": "nothing found, but errors", unclear: "not clear how it ended", "not sure": "not sure it arrived", broken: "check broken", "no session": "no session to wake", "send failed": "couldn't wake the session", "tell failed": "couldn't tell you", missed: "missed its run" };
-function runWords(raw, who) {
+function runWords(raw, who, j = {}) {
   const { text } = plainOutcome(raw), off = /^(\S+) off$/.exec(text);
-  return text === "woke" ? `woke ${who}` : off ? `the ${off[1]} was off` : SAID[text] ?? text;
+  return text === "woke" ? `woke ${who}` : off ? `${off[1]} was off` : there(j, SAID[text] ?? text);
 }
 
 function outcomeWord(j, now = Date.now()) {
@@ -193,7 +213,7 @@ function outcomeWord(j, now = Date.now()) {
   const tip = raw ? `${raw}${j.last_check ? ` · checked ${shortTime(j.last_check, now)}` : ""}` : "Not checked yet";
   const timed = ["clear", "still true", "capped"].includes(p.text) ? shortTime(j.last_check, now)
     : p.text === "woke" || p.text === "told you" ? shortTime(j.last_fired ?? j.last_check, now) : "";
-  return { text: timed ? `${p.text} ${timed}` : p.text, bad: p.bad, tip };
+  return { text: there(j, timed ? `${p.text} ${timed}` : p.text), bad: p.bad, tip };
 }
 
 const SORTS = [["session", "Session"], ["next", "Next run"], ["fired", "Last fired"], ["name", "Name"]];
@@ -239,11 +259,13 @@ function troubleWords(j) {
   if (key === "quiet") return "Its check found nothing but wrote errors: it may not have looked";
   if (key === "unclear") return "Not clear how its last check ended: this Mac or Herdr went down";
   if (key === "send-uncertain") return "Not sure its message reached the session";
-  if (key === "tell-failed") return say(`Couldn't tell you ${TOLD}`);
+  if (key === "tell-failed") return say(j.far ? "Couldn't show its notice" : `Couldn't tell you ${TOLD}`);
   if (key === "missed") return say("Missed its run");
   return say("Error");
 }
-function statusLine(j, now = Date.now(), clockRuns = true) {
+function statusLine(j, now = Date.now(), clockRuns = true, seen = null) {
+  if (seen) return { text: `Was ${j.state === "proposed" ? "waiting to be turned on" : j.state} at ${seen}`, tone: "off" };
+  if (j.far && j.state === "proposed") return { text: `Waits to be turned on there${j.check?.changed ? ": its check file changed" : ""}`, tone: "off" };
   if (j.state === "off") return { text: "Off", tone: "off" };
   const next = nextRun(j, now), soon = next !== null && next - now < MIN;
   if (j.state === "proposed" && j.check?.changed) return { text: "Waiting for you: its check file changed", tone: "wait" };
@@ -251,23 +273,23 @@ function statusLine(j, now = Date.now(), clockRuns = true) {
   if (j.state === "proposed") return { text: next === null ? "Waiting for you" : soon ? "Waiting for you · runs as soon as it's on" : `Waiting for you · first run ${nextWords(next, now)}`, tone: "wait" };
   const last = plainOutcome(j.last_outcome, j.broken);
   if (last.bad) return { text: troubleWords(j), tone: "bad" };
-  if (/^\S+ off$/.test(last.text)) return { text: `Waits: the ${last.text.slice(0, -4)} is off`, tone: "on" };
+  if (/^\S+ off$/.test(last.text)) return { text: `Waits: ${last.text.slice(0, -4)} is off`, tone: "on" };
   if (!clockRuns || next === null) return { text: "On", tone: "on" };
   return { text: soon ? "Next run within a minute" : `Next run ${nextWords(next, now)}`, tone: "on" };
 }
 function actions(j) {
-  return j.acts.map((a) => (a === "tell" ? { kind: "tell", title: `Tell you ${TOLD}`, sub: j.check ? "What it found, in the check's own words" : "" } : { kind: "wake", title: `Wake ${targetName(j)}`, sub: spaceName(j) }));
+  return j.acts.map((a) => (a === "tell" ? { kind: "tell", title: j.far ? "Show a notice there" : `Tell you ${TOLD}`, sub: j.check ? "What it found, in the check's own words" : "" } : { kind: "wake", title: `Wake ${targetName(j)}`, sub: spaceName(j) }));
 }
 const afterWords = (j) => j.then || ("");
 function lastFired(j, now = Date.now()) {
   const tells = j.acts.includes("tell");
-  return j.last_fired ? `${tells ? "Told you" : "Woke it"} ${runTime(j.last_fired, now).replace("Today", "today")}` : tells ? "Hasn't told you yet" : "Hasn't woken it yet";
+  return j.last_fired ? `${j.far && tells ? "Told" : tells ? "Told you" : "Woke it"} ${runTime(j.last_fired, now).replace("Today", "today")}` : tells ? `Hasn't told ${j.far ? "anyone" : "you"} yet` : "Hasn't woken it yet";
 }
 const runTime = (iso, now = Date.now()) => { const s = shortTime(iso, now); return /^\d\d:/.test(s) ? `Today ${s}` : s; };
 function detailRows(j, now = Date.now()) {
   const out = [], times = j.max_per_day === 1 ? "once" : `${j.max_per_day} times`;
-  if (j.machine) out.push(["Runs on", j.machine, null]);
-  out.push([j.acts.length > 1 ? "Acts" : j.acts.includes("tell") ? "Tells you" : "Wakes it", `At most ${times} a day${j.fires_today ? `, ${j.fires_today} so far today` : ""}`, null]);
+  if (j.machine) out.push(["Runs on", machineName(j.machine), null]);
+  out.push([j.acts.length > 1 ? "Acts" : j.acts.includes("tell") ? (j.far ? "Tells" : "Tells you") : "Wakes it", `At most ${times} a day${j.fires_today ? `, ${j.fires_today} so far today` : ""}`, null]);
   if (j.remind) out.push(["Repeats", `After ${lasts(j.remind)}, if it's still true`, null]);
   out.push(["Added by", `${j.made_by || "a session"}${j.made_at ? `, ${runTime(j.made_at, now)}` : ""}`, null]);
   return out;
@@ -311,4 +333,4 @@ function readDue({ open, reading, lastTry }, now) {
   return !lastTry || now - lastTry >= READ_EVERY;
 }
 
-export { ACTS, NAME, NOTE_MS, ONLY_WHILE, PX_WORDS, READ_EVERY, SORTS, STATES, TIMED_CMD, TOLD, WRAP_FILL, actAnswer, actArgs, actions, afterRead, afterReadSwitches, afterWords, canPress, cleanData, cleanJob, condition, daysWords, detailRows, findJobs, goodId, goodSort, instructions, isOn, lastFired, lastJson, nextRun, nextWords, outcomeWord, plainMachine, plainOutcome, press, readAnswer, readArgs, readDue, roomAt, rowWhere, rowWho, runTime, runWords, scheduleWords, sections, settle, shortTime, sortJobs, spaceName, statusLine, targetName, tilde, troubleWords, troubles, whenLines, withJob, workingText, wrapLines };
+export { ACTS, NAME, NOTE_MS, ONLY_WHILE, PX_WORDS, READ_EVERY, SORTS, STATES, TIMED_CMD, TOLD, WRAP_FILL, actAnswer, actArgs, actions, afterRead, afterReadSwitches, afterWords, byMachine, bySpace, canPress, cleanData, cleanJob, condition, daysWords, detailRows, findIn, findJobs, goodId, goodSort, instructions, isOn, lastFired, lastJson, machineName, nextRun, nextWords, outcomeWord, plainMachine, plainOutcome, press, readAnswer, readArgs, readDue, roomAt, rowWhere, rowWho, runTime, runWords, scheduleWords, settle, shortTime, sortJobs, spaceName, statusLine, targetName, tilde, troubleWords, troubles, waiting, whenLines, withJob, workingText, wrapLines };

@@ -3,6 +3,7 @@ import { watchFolder, readTextFile, writeTextFile, appHome, window, notify, exec
 import { mkdir, readdir, unlink } from 'fs/promises';
 import { guardCall } from './sessionguard.js';
 import { NAME, ONLY_WHILE } from './logic.js';
+import { jobOf } from './far.js';
 import { readSheet } from './timedsheet.js';
 import { sleepOn } from './viewtask.js';
 
@@ -374,9 +375,10 @@ async function list(s) {
 }
 
 const born = (j) => `${j.made_at}-${hash(j.check?.path ?? "")}`, token = (j, h) => `${born(j)} ${h ?? ""}`;
-const shown = (j, h) => ({ id: j.id, state: j.state, seen: token(j, h), title: j.title, when: j.when, then: j.then, target: j.target?.where ?? "", do: j.do, every: j.every, at: j.at, hours: j.hours, days: j.days, prompt: j.prompt,
-  check: j.check && { path: j.check.path, changed: (Boolean(h) && h !== j.check.sha) || (j.state === "proposed" && j.last_outcome === "changed") }, last_check: iso(j.last_check), last_outcome: j.last_outcome, last_fired: iso(j.last_fired), remind: j.remind, broken: j.broken,
-  fires_today: j.fires_day === day(Date.now()) ? j.fires : 0, max_per_day: j.max_per_day, made_by: j.made_by, made_at: iso(j.made_at), recent: j.runs.filter((r) => r.outcome).slice(0, 5).map((r) => ({ ts: iso(r.ts), outcome: r.outcome })) });
+const shown = (j, h) => {
+  const o = jobOf(j);
+  return { ...o, seen: token(j, h), check: o.check && { ...o.check, changed: o.check.changed || (Boolean(h) && h !== j.check.sha) } };
+};
 const rows = (j) => j.runs.map((r) => ({ ...r, ts: iso(r.ts), from: iso(r.from), line: r.line && { ...r.line, at: iso(r.line.at) }, wake: r.wake && { ...r.wake, session: j.target.where, sent: iso(r.wake.sent), at: iso(r.wake.at) } }));
 const kept = { at: 0, by: new Map() };
 async function look(jobs, now) {

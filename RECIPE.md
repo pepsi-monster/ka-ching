@@ -55,7 +55,11 @@ time, and for a session on this Mac what you last asked and the start of the ans
   session's own words, a button an answer.
 
 **Ka-Tick!**, 400px: the timed jobs. A 72px row a job: the face of the session that added it, its title, when it looks and
-what for, a switch. One pressed shows its condition, its script's path and its last runs.
+what for, a switch. One pressed shows its condition, its script's path and its last runs. When another machine in Herdr
+has a Ka-Tick! of its own, each machine gets a head as in the tree (this Mac first, folding, a count), its spaces under it as
+small labels; what waits for you here stays on top. Another machine's rows have a word (*On*, *Off*, *Not on yet*) where
+the switch is, and nothing to press. One that can't be reached keeps its last rows, dimmed and folded, under one line:
+*Can't be reached · as seen at 14:57*.
 
 **A face** is 16 by 16 squares, drawn at 16, 32 or 48px so that a square is a whole number of pixels: skin, hair, eyes,
 mouth and clothes always; a beard, glasses, an accessory or a hat sometimes. At its lower right sits its program with a
@@ -139,7 +143,7 @@ shortcut `keys.json`, for the bar's order the layout's own file, and in `~/.cach
 
 **Programs,** many through `sh`: `hc get`, `hc read` with `tail` (the end of a session's screen), `hc send` and `hc keys` (a
 line or a key from Ka-Chat!), `hc label` (Herdr's own `herdr.seen`), `hc machine`, `hc exec` and `hc file` (an added
-machine), `herdr-app status` (is a dialog open), `git`, `perl` with `ps` and `lsof` (reads a conversation from its end, looks
+machine), `sh` with `head`, `tr` and `date` there (its Ka-Tick! list, once a minute at most, while the panel is open), `herdr-app status` (is a dialog open), `git`, `perl` with `ps` and `lsof` (reads a conversation from its end, looks
 who is there, types), `pgrep -P`, `sips`, `base64`, `open`, `pbcopy`, small file tools, and for macOS notices `lsappinfo`,
 `osascript`, optionally `terminal-notifier`. Nothing goes to the network but what runs on a machine added to Herdr, over
 its own connection, and what the user's own `codex app-server` and `agy usage --json` ask their makers for USAGE: at the start, then every
