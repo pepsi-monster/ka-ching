@@ -131,7 +131,7 @@ gap one square wide: a dot at 16px (orange Claude Code, blue Codex, green Antigr
 It also sets `toast: kchg-toast`, `terminal_menu: kchg-menu`, `titlebar: "none"` and the theme pair `paper` / `ka-ching`.
 
 **Mods opened on top:** `kchg-picker` (⌘P), `kchg-switcher` (⌃Tab), `kchg-menu` (every right-click), `kchg-actions` (the
-one confirm card), `kchg-rename`, `kchg-keys` (⌘/), `kchg-face` (Change avatar), `kchg-peek` (a sub-agent's terminal over
+one confirm card), `kchg-rename`, `kchg-keys` (⌘/, with the version at its foot), `kchg-face` (Change avatar), `kchg-peek` (a sub-agent's terminal over
 yours), `kchg-say` (Message… to a sub-agent), `kchg-chat-profile` (your name and face in Ka-Chat!), `control-tower` (the
 session map), `kchg-worktree`, `kchg-machine`, `kchg-toast`. `kchg-icons` has no code: the icons, pixel art, fonts and face
 parts. Of Herdr's own it opens the settings.
@@ -209,3 +209,32 @@ itself; everything else is SVG squares. Sources and terms: `LICENSES.md`.
 - With Codex or Antigravity in use here, the gauge at the bottom has a number, and a press shows USAGE with a line for each.
   Claude Code's line says *Copy how to link* until its status line has the script, and its numbers after the next answer.
 - With no space left, THIS MAC stays with its + and New tab makes a space.
+
+## Updating
+
+For an agent that is asked to put a newer KA-CHING! over the one in this Herdr home (`~/.config/herdr-app`, below "home").
+Herdr may stay open: it takes the new files by itself.
+
+1. **The two versions.** The new one is `mods/kchg-keys/version.txt` here, theirs the same file in the home. None there: 1.0,
+   or 1.1 if the home has `mods/kchg-usage`. The same number: say so and stop. Tell the person what the README's
+   "Updating" lists between the two, and what is new under its "What it touches", before you write anything.
+2. **A copy of what is there,** in a new folder outside the home: `keys.json`, `layouts/ka-ching.json`,
+   `themes/ka-ching.json` and every mod folder you will replace. Tell the person where it is. If they had changed one of
+   the mods themselves, that change is only in this copy now: say so.
+3. **The mods,** each folder of `mods/` here whole, so that a file the new version hasn't is gone too:
+   `rsync -a --delete mods/<name>/ ~/.config/herdr-app/mods/<name>/`.
+4. **A mod that is gone.** A folder in the home's `mods/` whose `main.js` begins with `// KA-CHING! for Herdr` and that isn't
+   in `mods/` here was ours: delete it. Every other mod is the person's or Herdr's: leave it.
+5. **The theme:** copy `themes/ka-ching.json` over theirs.
+6. **The layout and the keys hold what the person chose:** their theme, widths and order of buttons, their shortcuts. So
+   never copy `layouts/ka-ching.json` or `keys.json` over theirs. Compare the two files as the old version shipped them,
+   `mods/kchg-keys/shipped/` in your copy, with the same two here. (1.0 and 1.1 have no such folder. Their keys are 1.2's.
+   1.1's layout is 1.2's too; 1.0's is the same without the block `usage`, which stands after `activity`.) No difference:
+   leave theirs alone. Else bring in only what differs between those two, in one write:
+   - The layout: a block that is new, at its place; one that went, out; a value that changed, if theirs is still the old one.
+   - The keys: a new one, if they don't use that stroke in `layout:ka-ching`; one that changed or went, if theirs still has
+     the old action. Tell them of a key you left.
+7. **Never touched:** `data/`, `shared.json`, `settings.json`, `layouts/.state/`, other layouts, mods and themes, what is
+   linked or set in `~/.claude`.
+8. **Look.** `herdr-app check` for each mod as above, `herdr-app status` without errors, the new number at the foot of
+   ⌘/ and in the file.

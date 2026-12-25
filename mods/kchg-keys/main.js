@@ -1,13 +1,14 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { View, div } from 'gpui-kit';
 import { InputState, v_flex, h_flex } from 'gpui-base';
-import { props, closeOverlay, run, theme } from 'herdr';
+import { readTextFile, appHome, props, closeOverlay, run, theme } from 'herdr';
 import { dialogFrame, dialogHead, PAD, textBox, dialogFoot } from './dialog.js';
-import { stopsInit, stopsEnd, focusRoot } from './focus.js';
+import { stopsInit, stopsEnd, stop, focusRoot } from './focus.js';
 import { note, SECTION_GAP, sectionHead } from './heading.js';
 import { keycaps } from './keycap.js';
 import { fadeScroll } from './fade.js';
 import { currentKeys, filterKeys, capsOf } from './keylist.js';
+import { copyText } from './clipboard.js';
 import { guard } from './drawguard.js';
 
 const ROW_H = 28;
@@ -20,6 +21,10 @@ class Keys extends View {
     this.input.on("change", (_e, cx) => { this.scrollTop = 0; cx.notify(); });
     this.input.focus();
     cx.timer.after(600, () => this.input.focus());
+    cx.spawn(async (cx) => {
+      const said = (await readTextFile(`${appHome()}/mods/kchg-keys/version.txt`).catch(() => null))?.trim() ?? "";
+      if (/^\d+\.\d+$/.test(said)) { this.version = said; cx.notify(); }
+    });
   }
 
   shut() {
@@ -31,6 +36,13 @@ class Keys extends View {
     stopsEnd(this);
     const back = props()?.back;
     if (back) run(`kchg-heading.show:${back}`);
+  }
+
+  versionMark(t) {
+    if (!this.version) return [];
+    const name = `KA-CHING! ${this.version}`;
+    return [stop(this, t, "keys-version", div().id("keys-version").flex_none().text_size(12).text_color(t.dim).cursor_pointer()
+      .role("button").accessibility_label(`Copy ${name}`).hover((s) => s.text_color(t.muted)).tooltip("Copy").on_click(() => { copyText(name); }).child(name), 4)];
   }
 
   render() {
@@ -48,7 +60,7 @@ class Keys extends View {
       .child(dialogHead(t, this, { mark: "mods/kchg-icons/keyboard.svg", title: "Keyboard shortcuts", onClose: () => this.shut() }))
       .child(div().flex_none().px(PAD).pb(8).child(textBox(t, this.input, { id: "keys-filter" })))
       .child(fadeScroll(this, "keys-list", list, t.popover, { bottom: false }))
-      .child(dialogFoot(t, { hint: [["⌘", "/"], "to close"] }));
+      .child(dialogFoot(t, { hint: [["⌘", "/"], "to close"], buttons: this.versionMark(t) }));
     return focusRoot(this, v_flex().id("keys").size_full().child(card));
   }
 }

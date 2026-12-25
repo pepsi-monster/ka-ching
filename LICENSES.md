@@ -14,6 +14,7 @@ terms. Every picture, font, theme and data file here is named in the table by it
 | Ka-Tick!: its logo, the skill for a session, the example with its picture and the two scripts | `mods/timed/logo.svg`, `mods/timed/disk-almost-full.svg`, `mods/timed/SKILL.md`, `mods/timed/*.sh`, `mods/timed/*.job.md` | made for KA-CHING! | MIT, as the rest |
 | USAGE's gauge | `mods/kchg-usage/gauge.svg` | [Phosphor Icons](https://phosphoricons.com), Regular | MIT, notice 1 |
 | USAGE: the script for Claude Code's status line | `mods/kchg-usage/claude-limits.pl` | written for KA-CHING! | MIT, as the rest |
+| The version, and the keys and the layout as they ship | `mods/kchg-keys/version.txt`, `mods/kchg-keys/shipped/*.json` | written for KA-CHING! | MIT, as the rest |
 | Pixel fonts (the status marks as moving pictures) | `mods/kchg-icons/fonts/*.ttf` | made for KA-CHING! from its own pixel art | MIT, as the rest |
 | Pictures of the window | `preview.png`, `previews/*.png` | taken of KA-CHING!, with made-up sessions | MIT, as the rest |
 

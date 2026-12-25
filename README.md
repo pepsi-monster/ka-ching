@@ -90,6 +90,22 @@ your agents, and `layouts/.state/ka-ching.json` (Herdr's note of your sizes and 
 `shared.json` keeps some values: `agents.pins`, `visit.at`, `keynav.at`, `keynav.focus`, `timed.sort`, `usage.limits` and
 those that begin with `kchg-`. Nothing reads them any more; to lose them too, quit Herdr and take them out.
 
+## Updating
+
+Ask an agent in Herdr:
+
+```
+Update my KA-CHING! from GitHub, pepsi-monster/ka-ching, as its RECIPE.md says under "Updating". My keys, settings, jobs and faces stay.
+```
+
+**Which version you have** stands at the foot of the list of keys (⌘/); a press copies it. Without Herdr:
+`cat ~/.config/herdr-app/mods/kchg-keys/version.txt`. No such file? Then it is 1.0 or 1.1. KA-CHING! never looks for a new
+version itself.
+
+- **1.2** The version, at the foot of the keys and in a file, this way to update, and a picture for Ka-Tick!'s example.
+- **1.1** The limits of your plans (USAGE), sessions back after a reboot, and Ka-Tick! by machine: other Macs' jobs to look at.
+- **1.0** The first one.
+
 ## Keys
 
 They work only while this layout shows. A command that is in ⌘P gets another key there (⌘K, *Change Shortcut…*). The
