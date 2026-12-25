@@ -4,13 +4,14 @@ import { keyHint } from './keycap.js';
 import { card, cardFoot } from './card.js';
 import { View, div } from 'gpui-kit';
 import { v_flex, h_flex } from 'gpui-base';
-import { focused, setShared, exec, spaces, agents, panes, shared, closeOverlay, props, run, theme, settings } from 'herdr';
+import { props, closeOverlay, focused, checking, setShared, exec, spaces, agents, panes, shared, run, theme, settings } from 'herdr';
 import { ago } from './time.js';
 import { agentFace } from './faces.js';
 import { sessionMark } from './program.js';
 import { brief, NOISE } from './brief.js';
 import { namer } from './name.js';
 import { kbFill } from './tokens.js';
+import { inPocket } from './mode.js';
 import { litCard } from './switchsteps.js';
 import { sectionHead } from './heading.js';
 import { guard } from './drawguard.js';
@@ -21,6 +22,7 @@ const SHOWN = 5;
 
 class Switcher extends View {
   init(_props, cx) {
+    if (inPocket()) { this.off = true; if (props()?.overlay) closeOverlay(props().overlay); return; }
     this.items = this.recent();
     const now = focused()?.tab, k = this.items.findIndex((x) => x.tab === now);
     if (k > 0) this.items.unshift(...this.items.splice(k, 1));
@@ -30,10 +32,11 @@ class Switcher extends View {
     this.handle = cx.focus_handle();
     this.handle.focus();
     for (const ms of [16, 100, 250, 500]) cx.timer.after(ms, (cx) => { if (!this.handle.is_focused()) { this.handle.focus(); cx.notify(); } });
+    if (checking()) return;
     setShared("kchg-switcher.open", Date.now());
     setShared("kchg-switcher.opening", 0);
     for (const it of this.items) {
-      if (!it.address || (it.machine)) continue;
+      if (!it.address || (false)) continue;
       cx.spawn(async (cx) => {
         const r = await exec("sh", ["-c", 'hc get "$1" --json 2>/dev/null; printf "\n@@SCREEN@@\n"; hc read "$1" 2>/dev/null | tail -n 400', "sh", it.address]);
         const [head, screen = ""] = (r.stdout ?? "").split("@@SCREEN@@");
@@ -65,13 +68,14 @@ class Switcher extends View {
     }
     if (out.length < SHOWN) {
       const seen = new Set(out.map((o) => o.tab));
-      const rest = sp.flatMap((s) => s.tabs.map((tab) => ({ s, tab }))).filter(({ tab }) => !seen.has(tab.id) && ags.some((a) => a.tab === tab.id))
-        .sort((a, b) => (b.tab.changed_at ?? 0) - (a.tab.changed_at ?? 0));
+      const rest = sp.flatMap((s) => s.tabs.map((tab) => ({ s, tab }))).filter(({ tab }) => !seen.has(tab.id));
+      const runs = (x) => Number(ags.some((a) => a.tab === x.tab.id));
+      rest.sort((a, b) => runs(b) - runs(a) || (b.tab.changed_at ?? 0) - (a.tab.changed_at ?? 0));
       for (const { s, tab } of rest) {
         if (out.length === SHOWN) break;
-        const ag = ags.find((a) => a.tab === tab.id);
+        const ag = ags.find((a) => a.tab === tab.id), pane = ps.find((p) => p.tab === tab.id);
         out.push({ space: s.id, tab: tab.id, spaceName: s.name, machine: s.machine, name: titleOf(tab, ag),
-          app: ag?.app ?? ag?.program?.key ?? null, status: tab.status, address: ag?.address ?? null,
+          app: ag?.app ?? ag?.program?.key ?? null, status: tab.status, address: ag?.address ?? pane?.terminal ?? null,
           since: tab.status === "working" ? tab.working_since : tab.changed_at });
       }
     }
@@ -101,7 +105,7 @@ class Switcher extends View {
   body(t, it, on) {
     const p = this.previews[it.tab];
     const box = v_flex().flex_1().min_h(0).overflow_hidden().px(12).py(8).gap(8).bg(t.background);
-    if (!p) return box.child(div().text_size(11).text_color(t.dim).child(!it.address ? "no terminal" : it.machine ? `on ${it.machine}` : "…"));
+    if (!p) return box.child(div().text_size(11).text_color(t.dim).child(!it.address ? "no terminal" : "…"));
     if (!p.prompt && !p.reply && !(it.status === "working" && p.msg)) {
       return box.children(p.raw.map((l) => div().truncate().text_size(11).line_height("14px").text_color(t.muted).child(l)));
     }

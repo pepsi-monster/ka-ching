@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Message",
+  "focusable": true,
+  "overlay": { "kind": "dialog", "frame": "none", "width": 520, "height": 300 }
+}

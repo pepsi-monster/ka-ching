@@ -2,7 +2,8 @@
 // Based on Herdr's own mod "toast" (Apache License 2.0), changed.
 import { View, div, image } from 'gpui-kit';
 import { h_flex, v_flex } from 'gpui-base';
-import { props, terminals, shared, closeOverlay, theme, run, openOverlay, exec } from 'herdr';
+import { props, shared, closeOverlay, terminals, theme, run, openOverlay, layout, settings, exec } from 'herdr';
+import { inPocket } from './mode.js';
 import { oneLine, widthFits, freeSlot, TOAST, toastPlace } from './place.js';
 import { agentFace } from './faces.js';
 import { statusLight, FACE_SIZE } from './marks.js';
@@ -11,32 +12,42 @@ import { smallButton } from './panel.js';
 import { tellPlain } from './plain.js';
 import { guard } from './drawguard.js';
 
+function chatShown(n = layout()) {
+  if (!n || n.hidden) return false;
+  return n.content?.mod === "kchg-chat" || (n.children ?? []).some((c) => chatShown(c));
+}
+
 const LIFE = { ms: 6000, urgent: 10000 };
 const lifeOf = (p) => p.timeout ?? (p.level === "error" ? LIFE.urgent : LIFE.ms);
 const wordOf = (address) => { const k = terminals().find((x) => x.address === address); return (typeof k?.status === "string" ? k.status : k?.status?.state) ?? null; };
 
 const DOT = { error: "blocked", warning: "working", success: "done", info: "accent" };
 
+const zoomNow = () => Number(settings()?.zoom) || 1;
+const windowNow = () => { const vp = globalThis.window?.viewport_size?.(); return vp?.width ? Math.round(vp.width / zoomNow()) : Number(shared("kchg-heading.win")) || 0; };
+
 const SLOTS = [];
 
 class Toast extends View {
   init(_props, cx) {
     const p = props() ?? {};
-    const term = p.action?.args?.terminal;
+    const term = p.action?.args?.terminal, room = shared("kchg-chat.room") ;
     const tellMac = () => {
       if (p.moved) return;
       { tellPlain(exec, p); return; }
     };
-    term && terminals().find((x) => x.address === term);
+    if (term && p.level !== "error" && room?.members?.includes(term) && room.watched !== false && chatShown()) { tellMac(); this.gone = true; closeOverlay(p.overlay); return; }
+    const k = term && terminals().find((x) => x.address === term), seen = (shared("kchg-chat.seen") ?? {})[term] ;
+    if (k && p.level !== "error" && seen !== undefined && seen >= (k.turn ?? 0)) { this.gone = true; closeOverlay(p.overlay); return; }
     tellMac();
-    if (!p.moved && shared("kchg-heading.win")) {
+    if (!p.moved && p.overlay && windowNow()) {
       this.gone = true;
       const place = (tries, cx) => {
-        const win = Number(shared("kchg-heading.win")) || 0;
-        if (!widthFits(win) && tries < 10) return cx.timer.after(150, (cx) => place(tries + 1, cx));
+        const win = windowNow(), pocket = inPocket();
+        if (!widthFits(win, pocket) && tries < 10) return cx.timer.after(150, (cx) => place(tries + 1, cx));
         const now = Date.now(), key = `toast-${now}`, { i, live } = freeSlot(SLOTS, now);
         SLOTS.splice(0, SLOTS.length, ...live, { key, i, until: now + lifeOf(p) + 1000 });
-        const { x, y, w } = toastPlace(win, i), at = { x, y };
+        const { x, y, w } = toastPlace(win, i, pocket), z = zoomNow(), at = { x: Math.round(x * z), y: Math.round(y * z) };
         openOverlay({ mod: "kchg-toast", kind: "window", frame: "none", key, at, width: w, height: TOAST.h,
           props: { ...p, overlay: undefined, moved: key } });
         closeOverlay(p.overlay);
@@ -44,12 +55,9 @@ class Toast extends View {
       place(0, cx);
       return;
     }
-    if (p.moved) {
-      this.born = Date.now();
-      const about = p.action?.args?.terminal;
-      this.asked = about ? wordOf(about) : null;
-      cx.timer.after(lifeOf(p), () => this.dismiss(p));
-    }
+    this.born = Date.now();
+    this.asked = term ? wordOf(term) : null;
+    cx.timer.after(lifeOf(p), () => this.dismiss(p));
   }
 
   async close() { }
@@ -64,7 +72,7 @@ class Toast extends View {
     const t = theme();
     const p = props() ?? {};
     const about = p.action?.args?.terminal;
-    if (p.moved && p.level === "error" && about && this.asked && wordOf(about) !== this.asked) {
+    if (p.level === "error" && about && this.asked && wordOf(about) !== this.asked) {
       Promise.resolve().then(() => { if (!this.leaving) { this.leaving = true; this.dismiss(p); } });
     }
     const who = about ? agentFace({ address: about }, FACE_SIZE.sm) : null;
@@ -82,7 +90,8 @@ class Toast extends View {
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
       .on_click(() => {
-        if (p.action?.name) run(p.action.name, p.action.args ?? {});
+        if (about && inPocket()) run(`kchg-heading.chat:${about}`);
+        else if (p.action?.name) run(p.action.name, p.action.args ?? {});
         this.dismiss(p);
       })
       .child(who ?? (p.icon ? image(p.icon).w(16).h(16).flex_none() : div().size(8).rounded_full().flex_none().bg(t[DOT[p.level] ?? "accent"])))

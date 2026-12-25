@@ -10,7 +10,6 @@ import { avatarTool, setFace, faceSince, face, faceHolder } from './faces.js';
 import { kindAt, cycle, shapeName } from './facelogic.js';
 import { checking, closeOverlay, props, theme } from 'herdr';
 import { guard } from './drawguard.js';
-import { HAS } from './has.js';
 
 const PROGRAM = { claude: "Claude Code", codex: "Codex", agy: "Antigravity" };
 const BIG = FACE_SIZE.preview;
@@ -18,7 +17,7 @@ const LABEL = { hair: "Hair", clothes: "Clothes", eyes: "Eyes", mouth: "Mouth", 
 const ROW_H = 32;
 const FAILED = { load: "Couldn't read the avatar parts.", draw: "Couldn't draw it. Try another part or Random.", save: "Couldn't save it.", clear: "Couldn't switch to a parts face." };
 const opened = () => { const p = props() ?? {}; return p.key ? p : { ...p, key: "owner", name: p.name ?? "You" }; };
-const isPortrait = (key) => HAS.avatarTool;
+const isPortrait = (key) => (false);
 
 class Face extends View {
   init(_props, cx) {

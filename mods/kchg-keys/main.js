@@ -29,7 +29,8 @@ class Keys extends View {
 
   async close() {
     stopsEnd(this);
-    props()?.back;
+    const back = props()?.back;
+    if (back) run(`kchg-heading.show:${back}`);
   }
 
   render() {

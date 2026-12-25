@@ -1,7 +1,7 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { View, div } from 'gpui-kit';
 import { h_flex } from 'gpui-base';
-import { props, closeOverlay, run, theme } from 'herdr';
+import { props, closeOverlay, run, theme, shared } from 'herdr';
 import { PAD } from './dialog.js';
 import { smallButton } from './panel.js';
 import { iconButton } from './button.js';
@@ -10,6 +10,7 @@ import { lists, face, agentFace } from './faces.js';
 import { sessionMark } from './program.js';
 import { peekFacts } from './peek.js';
 import { tabNamer } from './rename.js';
+import { PINGS } from './pingdata.js';
 import { guard } from './drawguard.js';
 import { faceKind, faceKey } from './facelogic.js';
 
@@ -22,13 +23,14 @@ class KchgPeek extends View {
   }
 
   async close() {
-    props()?.back;
+    const back = props()?.back;
+    if (back && !this.went) run(`kchg-heading.show:${back}`);
   }
 
   render() {
     const t = theme(), address = props()?.terminal;
     const ctx = lists();
-    const f = peekFacts(address, { terminals: ctx.terminals, panes: ctx.panes, pings: {} }, tabNamer());
+    const f = peekFacts(address, { terminals: ctx.terminals, panes: ctx.panes, pings: shared(PINGS) ?? {}  }, tabNamer());
     const S = FACE_SIZE.sm;
     const mine = face(faceKey.term(address), faceKind(f.app, f.program), S, ctx.faces) ?? sessionMark(f.program, S);
     const light = statusLight(f.status, 1);

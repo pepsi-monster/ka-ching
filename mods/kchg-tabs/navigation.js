@@ -4,6 +4,7 @@ import { focused, run, spaces, terminals, agents, panes, machines, hc, exec, ope
 import { namer } from './name.js';
 import { newTab } from './project.js';
 import { fitWidth } from './dialog.js';
+import { closeFront } from './overlay.js';
 import { stepFrom, sessionOrder } from './order.js';
 
 function navigation(beforeAsk = (_cx) => {}) {
@@ -172,8 +173,12 @@ function navigation(beforeAsk = (_cx) => {}) {
 
   return {
     async handle(command, cx) {
-      const f = focused();
-      if ((command === "close-tab" || command === "close-pane") && f?.terminal && !f.pane) return run("overlay.close");
+      let f = focused();
+      if (command === "close-tab" || command === "close-pane") {
+        if (f?.terminal && !f.pane) return run("overlay.close");
+        if (await closeFront()) return;
+        f = focused();
+      }
       if (command === "close-tab") await closeTab(f?.tab, cx);
       else if (command === "close-pane") await closePane(f?.pane, cx);
       else if (command.startsWith("close-tab:")) await closeTab(command.slice("close-tab:".length), cx);

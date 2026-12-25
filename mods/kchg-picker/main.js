@@ -3,12 +3,12 @@ import { ANIM_MS, animating, BIG_COL, statusSprite, FACE_SIZE, statusColor, anim
 import { card, cardFoot } from './card.js';
 import { View, svg, div } from 'gpui-kit';
 import { InputState, h_flex, v_flex, Input } from 'gpui-base';
-import { checking, keys, nextCommand, notify, spaces, shared, focused, closeOverlay, props, setShared, theme, home, run, settings } from 'herdr';
-import { bestKeys, keycapsOf, keycaps, keyHint } from './keycap.js';
+import { props, closeOverlay, checking, keys, nextCommand, notify, spaces, shared, focused, setShared, theme, home, agents, run, settings } from 'herdr';
+import { windowKeys, normStroke, keycapsOf, keycaps, keyHint } from './keycap.js';
 import { SECTION_GAP, sectionHead } from './heading.js';
 import { actionCard, actionRows } from './actionmenu.js';
 import { edgeFade, FADE } from './fade.js';
-import { normStroke, commandItems, strokeOf, score } from './commands.js';
+import { commandItems, strokeOf, score } from './commands.js';
 import { namer, programOf } from './name.js';
 import { focusPane } from './zoom.js';
 import { sessionStatuses } from './tree.js';
@@ -23,15 +23,17 @@ import { hasCapture, reservedWhy } from './capture.js';
 import { afterDraw } from './afterdraw.js';
 import { guarded, drawLap } from './drawguard.js';
 import { kbFill } from './tokens.js';
+import { inPocket } from './mode.js';
 import { subAgents, descendants } from './status.js';
 import { faceKind } from './facelogic.js';
 
 const ROW = 48;
+const OURS = "layout:ka-ching";
 const MIN_W = 576, MIN_H = 420, MAX_W = 760, MAX_H = 560;
 const CHROME = 2 + 48 + 8 + 8 + 41;
 function cardSize(win) {
-  const w = Math.round(Math.min(MAX_W, Math.max(MIN_W, win.w * 0.4)));
-  const h = Math.round(Math.min(MAX_H, Math.max(MIN_H, win.h * 0.5), Math.max(MIN_H, win.h - 40)));
+  const w = Math.round(Math.min(MAX_W, Math.max(MIN_W, win.w * 0.4), win.w - 16));
+  const h = Math.round(Math.min(MAX_H, Math.max(MIN_H, win.h * 0.5), win.h - 32));
   const top = Math.round(Math.max(16, Math.min(win.h * 0.14, win.h - h - 16)));
   return { w, h, top, left: Math.round(Math.max(0, (win.w - w) / 2)) };
 }
@@ -45,6 +47,7 @@ function litOf(at, items) {
 class Picker extends View {
   init(_props, cx) {
     jumpKeysInit(cx);
+    if (inPocket()) { this.off = true; if (props()?.overlay) closeOverlay(props().overlay); return; }
     cx.timer.every(ANIM_MS, (cx) => { if (animating()) cx.notify(); });
     stopsInit(this, cx, "modal");
     this.at = null;
@@ -76,18 +79,15 @@ class Picker extends View {
     this.aInput.on("submit", (_e, cx) => { if (!this.rec) { const acts = this.shownActions(); this.act(acts[Math.min(this.panelAt, acts.length - 1)], this.panel, cx); } });
   }
 
-  loadKeys() {
-    this.bound = new Map();
-    this.fromLayout = new Set();
-    this.taken = new Map();
-    for (const k0 of keys() ?? []) {
-      const k = typeof k0.action === "string" && k0.action.startsWith("kchg-heading.wide:") ? { ...k0, action: k0.action.slice(18) } : k0;
-      if (k.section === "layout:ka-ching") { this.bound.set(k.action, k.keys); this.fromLayout = (this.fromLayout ?? new Set()).add(k.action); }
-      else if (!this.fromLayout?.has(k.action)) this.bound.set(k.action, bestKeys([this.bound.get(k.action), k.keys]));
-      if (!["global", "layout:ka-ching", "terminal"].includes(k.section)) continue;
-      const s = normStroke(k.keys);
-      this.taken.set(s, [...(this.taken.get(s) ?? []), { section: k.section, action: k.action }]);
-    }
+  loadKeys(bindings) {
+    this.bindings = bindings ?? keys() ?? [];
+    ({ shown: this.bound, ours: this.fromLayout, taken: this.taken } = windowKeys(this.bindings));
+  }
+
+  wrote(action, stroke) {
+    const own = [OURS];
+    const gone = (k) => own.includes(k.section) && ((k.section !== "terminal" && [action, `kchg-heading.wide:${action}`].includes(k.action)) || (stroke && normStroke(k.keys) === stroke));
+    this.loadKeys([...this.bindings.filter((k) => !gone(k)), ...(stroke ? [{ section: OURS, keys: stroke, action }] : [])]);
   }
 
   actionName(action) {
@@ -136,9 +136,7 @@ class Picker extends View {
         return;
       }
       notify({ title: "Shortcut set", body: `${keycapsOf(stroke).join("")}  ${item.label}`, level: "success", timeout: 2500 });
-      for (const [s, list] of this.taken) this.taken.set(s, list.filter((x) => x.action !== item.bind));
-      this.taken.set(stroke, [{ section: "layout:ka-ching", action: item.bind }]);
-      this.bound.set(item.bind, stroke);
+      this.wrote(item.bind, stroke);
       this.capturing = false;
       this.togglePanel(null, cx);
     });
@@ -146,7 +144,7 @@ class Picker extends View {
 
   removeKey(item) {
     return this.setkey(["unset", item.bind])
-      .then(() => { this.bound.delete(item.bind); notify({ title: "Shortcut removed", body: item.label, level: "success", timeout: 2500 }); })
+      .then(() => { this.wrote(item.bind); notify({ title: "Shortcut removed", body: item.label, level: "success", timeout: 2500 }); })
       .catch(() => notify({ title: "Couldn't remove the shortcut", body: item.label, level: "error" }));
   }
 
@@ -304,6 +302,8 @@ class Picker extends View {
       ...([]),
       { id: "send", section: "Copy", icon: I("send"), label: "Copy hc send Command", hint: `hc send ${here} ""`, keys: ["⌘", "⇧", "E"], copy: `hc send ${here} ""`,
         hit: (e) => e.key === "e" && e.modifiers.platform && e.modifiers.shift });
+    if (bare && agents().some((a) => a.address === here)) list.push(
+      { id: "kc-open", section: "Ka-Chat", icon: I("message-square"), label: "Open in Ka-Chat", keys: [], chat: `kchg-heading.chat:${here}`, hit: () => false });
     if (cwd) list.push({ id: "cwd", section: "Copy", icon: I("folder"), label: "Copy Folder Path", hint: cwd.replace(/^\/Users\/[^/]+/, "~"), keys: ["⌘", "⇧", "F"], copy: cwd,
       hit: (e) => e.key === "f" && e.modifiers.platform && e.modifiers.shift });
     if (r.terms?.length) {

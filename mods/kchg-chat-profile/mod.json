@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "title": "Your profile",
+  "focusable": true,
+  "overlay": {
+    "kind": "dialog",
+    "frame": "none",
+    "width": 400,
+    "height": 300
+  }
+}

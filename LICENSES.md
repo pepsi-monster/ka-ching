@@ -8,7 +8,10 @@ terms. Every picture, font, theme and data file here is named in the table by it
 | Line icons | `mods/kchg-icons/*.svg`, `mods/*/icons/*.svg` | [Phosphor Icons](https://phosphoricons.com), Regular | MIT, notice 1 |
 | Faces: Pixel Art by DiceBear | `mods/kchg-icons/faceparts.json` | [DiceBear's Pixel Art](https://www.dicebear.com/styles/pixel-art/) ([source](https://www.figma.com/community/file/1198754108850888330)), its shapes written down as squares | CC0 1.0 |
 | Dark colours | `themes/ka-ching.json` | [Catppuccin](https://github.com/catppuccin/catppuccin) Mocha | MIT, notice 2 |
-| Pixel art: wordmark, status marks, letters, terminal window | `mods/kchg-icons/px/*.svg` | drawn for KA-CHING! | MIT, as the rest |
+| Pixel art: wordmark, status marks, letters, terminal window, Ka-Chat!'s logo and stickers | `mods/kchg-icons/px/*.svg`, `mods/kchg-chat/logo.svg` | drawn for KA-CHING! | MIT, as the rest |
+| A session's question to you: the program and what tells a session of it | `mods/kchg-chat/ask/ask.pl`, `mods/kchg-chat/ask/SKILL.md` | written for KA-CHING! | MIT, as the rest |
+| Ka-Tick!'s refresh mark | `mods/timed/refresh.svg` | [Phosphor Icons](https://phosphoricons.com), Regular | MIT, notice 1 |
+| Ka-Tick!: its logo, the skill for a session, the example and the two scripts | `mods/timed/logo.svg`, `mods/timed/SKILL.md`, `mods/timed/*.sh`, `mods/timed/*.job.md` | made for KA-CHING! | MIT, as the rest |
 | Pixel fonts (the status marks as moving pictures) | `mods/kchg-icons/fonts/*.ttf` | made for KA-CHING! from its own pixel art | MIT, as the rest |
 | Pictures of the window | `preview.png`, `previews/*.png` | taken of KA-CHING!, with made-up sessions | MIT, as the rest |
 
@@ -22,7 +25,8 @@ its logo: not known. The same for the other three: not known.
 ## Code
 
 - **Herdr** (Apache License 2.0, below): `mods/kchg-menu`, `mods/kchg-toast` and `mods/kchg-tabs` began as Herdr's own
-  mods `menu`, `toast` and `tabs` and were changed; each says so in its first line. Herdr's licence file names no
+  mods `menu`, `toast` and `tabs`; `mods/kchg-worktree` and `mods/kchg-machine` have what they ask git and ssh from its mods
+  `worktree` and `machine-add`. All were changed; each says so at its top. Herdr's licence file names no
   copyright holder; Herdr is at https://herdr.dev.
 - **T3 Code** (MIT, notice 3): the tabs, menus, hover labels, dialogs and command palette follow its look and measures,
   written anew for Herdr.

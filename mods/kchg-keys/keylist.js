@@ -19,18 +19,18 @@ const HERDR = {
   "pane.split:right": ["Split right", "Panes"], "pane.split:down": ["Split down", "Panes"], "pane.zoom": ["Zoom pane", "Panes"],
   "pane.swap:left": ["Swap pane left", "Panes"], "pane.swap:right": ["Swap pane right", "Panes"], "pane.swap:up": ["Swap pane up", "Panes"], "pane.swap:down": ["Swap pane down", "Panes"],
   "layout.toggle:sidebar": ["Show or hide the sidebar", "Panels"],
-  "mod.open:kchg-picker": ["Search sessions and commands", "Popups"], ...({}),
-  ...({}), "app.help": ["Keyboard shortcuts", "Popups"],
+  "mod.open:kchg-picker": ["Search sessions and commands", "Popups"], ...({ "mod.open:control-tower": ["Session map", "Popups"] } ),
+  "app.help": ["Keyboard shortcuts", "Popups"],
   "app.settings": ["Settings", "Window"], "app.zoom_in": ["Zoom in", "Window"], "app.zoom_out": ["Zoom out", "Window"], "app.zoom_reset": ["Actual size", "Window"],
   "app.hide": ["Hide Herdr", "Window"], "app.hide_others": ["Hide others", "Window"], "app.quit": ["Quit", "Window"],
   "terminal.search": ["Find", "Terminal"], "terminal.copy": ["Copy", "Terminal"], "terminal.paste": ["Paste", "Terminal"], "terminal.paste_image": ["Paste an image", "Terminal"],
 };
 const HEADING = {
-  close: ["Close pane", "Panes"], ...({}), switch: ["Switch to the last session", "Popups"],
+  close: ["Close pane", "Panes"], ...({ chat: ["Open in Ka-Chat!", "Popups"] } ), switch: ["Switch to the last session", "Popups"],
   "switch-back": ["Switch, the other way", "Popups"], keys: ["Keyboard shortcuts", "Popups"],
   "go:left": ["Pane on the left", "Panes"], "go:right": ["Pane on the right", "Panes"], "go:up": ["Pane above", "Panes"], "go:down": ["Pane below", "Panes"],
-  ...({}),
-  ...({}),
+  
+  ...({ "open:kchg-chat": ["Ka-Chat! panel", "Panels"] } ),
 };
 const SENDS = { "alt-left": "Word left", "alt-right": "Word right", "alt-backspace": "Delete word", "cmd-left": "Line start", "cmd-right": "Line end",
   "cmd-backspace": "Delete line", "cmd-up": "Top", "cmd-down": "Bottom" };
@@ -42,16 +42,19 @@ function describe(action, stroke, { pocket = false } = {}) {
   if (!action || action === "terminal" || action === "kchg-heading.none") return null;
   if (action.startsWith("send:")) return SENDS[stroke] ? { label: SENDS[stroke], group: "Terminal" } : null;
   let a = action;
-  if (a.startsWith("kchg-heading.wide:")) { a = a.slice("kchg-heading.wide:".length); }
+  if (a.startsWith("kchg-heading.wide:")) { if (pocket) return null; a = a.slice("kchg-heading.wide:".length); }
   let m;
-  if ((m = /^kchg-heading\.num:(\d)$/.exec(a))) return { label: "Tab", n: +m[1], group: "Tabs" };
+  if ((m = /^kchg-heading\.num:(\d)$/.exec(a))) return pocket ? { label: "Room", n: +m[1], group: "Tabs" } : { label: "Tab", n: +m[1], group: "Tabs" };
+  if ((m = /^kchg-heading\.panel:(\d)$/.exec(a))) return { label: "Panel", n: +m[1], group: "Panels" };
   if ((m = /^kchg-heading\.nav:kchg-tabs\.(.+)$/.exec(a))) {
+    if (pocket) return null;
     const n = /^(tab|space):(\d)$/.exec(m[1]);
     if (n) return { label: n[1] === "tab" ? "Tab in this space" : "Space", n: +n[2], group: n[1] === "tab" ? "Tabs" : "Spaces" };
     const d = NAV[m[1]];
     return d ? { label: d[0], group: d[1] } : { label: words(m[1]), group: "Tabs" };
   }
   if ((m = /^kchg-heading\.(.+)$/.exec(a))) {
+    if (pocket && /^(switch|switch-back)$/.test(m[1])) return null;
     const d = HEADING[m[1]];
     return d ? { label: d[0], group: d[1] } : { label: words(m[1]), group: "Window" };
   }

@@ -3,7 +3,7 @@
 const TOAST = { w: 360, h: 56, top: 48, side: 12, gap: 8 };
 function toastPlace(win, i, pocket) {
   const w = Math.min(TOAST.w, win - 2 * TOAST.side);
-  const x = win - w - TOAST.side;
+  const x = pocket ? Math.round((win - w) / 2) : win - w - TOAST.side;
   return { x, y: TOAST.top + i * (TOAST.h + TOAST.gap), w };
 }
 
@@ -16,6 +16,6 @@ function freeSlot(slots, now = Date.now()) {
   return { i, live };
 }
 
-const widthFits = (win, pocket) => win > 0 && (win >= 720);
+const widthFits = (win, pocket) => win > 0 && (pocket ? win <= 960 : win >= 720);
 
 export { TOAST, freeSlot, oneLine, toastPlace, widthFits };

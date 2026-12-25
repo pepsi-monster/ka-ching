@@ -124,6 +124,22 @@
           "resizable": false,
           "children": [
             {
+              "id": "pocket-brand",
+              "type": "block",
+              "content": {
+                "mod": "kchg-chrome",
+                "props": {
+                  "pocket": true
+                }
+              },
+              "size": {
+                "px": 176
+              },
+              "min": 176,
+              "window_drag": true,
+              "hidden": true
+            },
+            {
               "id": "tabs",
               "type": "block",
               "content": {
@@ -133,6 +149,36 @@
                 "weight": 1
               },
               "window_drag": true
+            },
+            {
+              "id": "kchg-panel-bar",
+              "type": "block",
+              "content": {
+                "mod": "kchg-panel-bar",
+                "props": {
+                  "order": [
+                    "kchg-chat",
+                    "timed"
+                  ]
+                }
+              },
+              "size": {
+                "px": 100
+              },
+              "window_drag": true
+            },
+            {
+              "id": "timed-clock",
+              "type": "block",
+              "content": {
+                "mod": "timed",
+                "props": {
+                  "engine": true
+                }
+              },
+              "size": {
+                "px": 0
+              }
             }
           ]
         },
@@ -182,6 +228,44 @@
                   "background": "border"
                 }
               ]
+            },
+            {
+              "id": "chat-panel",
+              "type": "column",
+              "children": [
+                {
+                  "id": "chat",
+                  "type": "block",
+                  "content": {
+                    "mod": "kchg-chat"
+                  }
+                }
+              ],
+              "size": {
+                "px": 424
+              },
+              "min": 320,
+              "max": 1200,
+              "hidden": true
+            },
+            {
+              "id": "timed-panel",
+              "type": "column",
+              "children": [
+                {
+                  "id": "timed",
+                  "type": "block",
+                  "content": {
+                    "mod": "timed"
+                  }
+                }
+              ],
+              "size": {
+                "px": 400
+              },
+              "min": 320,
+              "max": 1200,
+              "hidden": true
             }
           ]
         },

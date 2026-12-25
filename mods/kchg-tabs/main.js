@@ -15,6 +15,7 @@ import { stopsInit, within, stop, stopsEnd, focusRoot } from './focus.js';
 import { sidebarParts } from './sidebar.js';
 import { navigation } from './navigation.js';
 import { openRename } from './rename.js';
+import { inPocket } from './mode.js';
 import { afterDraw } from './afterdraw.js';
 import { stripAt, PLUS_W, tabWidths, TAB_MIN, TAB_GAP, stripLength } from './strip.js';
 import { wheelStep } from './wheel.js';
@@ -67,6 +68,7 @@ class Tabs extends View {
       cx.notify();
     });
     this.dragKeys = cx.focus_handle();
+    if (!props()?.part) { const watch = (cx) => cx.timer.after(1000, (cx) => { if (inPocket()) this.hidden = true; watch(cx); }); watch(cx); }
     if (props()?.part !== "measure") stopsInit(this, cx);
     if (!props()?.part) cx.spawn(async (cx) => {
       for (;;) {
@@ -95,6 +97,7 @@ class Tabs extends View {
       this.strip = strip.strip;
       this.revealed = strip.revealed;
       if (!props()?.part) {
+        if (this.hidden && !inPocket()) { this.hidden = false; this.navigation.resume(); }
         this.navigation.track();
       }
     });

@@ -45,7 +45,7 @@ class Vault extends View {
     if (due) this.read(due, cx);
   }
 
-  due(list) { return nextBrief(list.filter((it) => !it.machine), this.briefs, this.reading); }
+  due(list) { return nextBrief(list , this.briefs, this.reading); }
 
   finished() {
     const sp = spaces();

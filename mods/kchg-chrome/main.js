@@ -6,16 +6,17 @@ import { tip, glow } from './tip.js';
 import { stopsEnd, stopsInit, focusRoot, stop } from './focus.js';
 import { sidebarParts } from './sidebar.js';
 import { kbFill } from './tokens.js';
+import { openMachineAdd } from './machine.js';
 import { guard } from './drawguard.js';
 
 const PX = "mods/kchg-icons/px/";
 const WORDMARKS = {
   "term7-small": { file: "kw6-wordmark-term7-small.svg", w: 56, h: 9 },
-  ...({}),
+
 };
 const WORDMARK = "term7-small", SCALE = 1.5;
 function wordmark() {
-  const [name, scale] = String("").split(":");
+  const [name, scale] = [];
   const m = WORDMARKS[name] ?? WORDMARKS[WORDMARK], k = m.k ?? (Number(scale) || SCALE);
   return image(PX + m.file).flex_none().w(m.w * k).h(m.h * k);
 }
@@ -37,13 +38,12 @@ class WorkspaceChrome extends View {
         .role("button").accessibility_label(label)
         .on_click((_e, cx) => { this.hot = null; action(); cx.notify(); })
         .child(glyph), 8), { action: key });
-      const zoom = Number(settings()?.zoom) || 1;
-      this.footW ? this.footW - 16 - 64 - 8 - 12 - (ready ? 80 : 0) : Infinity;
-      return focusRoot(this, div().size_full().bg(t.chrome).px(8).pt(4)
-        .on_size_change((size, cx) => { const w = size.width / zoom; if (Math.abs((this.footW ?? 0) - w) > 0.5) { this.footW = w; cx.notify(); } })
+      Number(settings()?.zoom) || 1;
+      let foot = div().size_full().bg(t.chrome).px(8).pt(4);
+      return focusRoot(this, foot
         .child(h_flex().h(32).gap(4).items_center()
         .child(button("settings", svg("mods/kchg-chrome/icons/settings.svg").size(14), "Settings", () => run("app.settings"), "app.settings"))
-        .child(button("add-machine", svg("mods/kchg-chrome/icons/server.svg").size(14), "Add machine", () => (run("mod.open", { name: "machine-add" }))))
+        .child(button("add-machine", svg("mods/kchg-chrome/icons/server.svg").size(14), "Add machine", () => (openMachineAdd() )))
         .children([])
         .child(div().flex_1())
         .when(Boolean(ready), el => el.child(tip(this, t, "app-update", `Update ${ready} downloaded. Click to restart`, stop(this, t, "app-update", div().id("app-update").h(32).px(12).flex_none().flex().items_center()
@@ -55,6 +55,7 @@ class WorkspaceChrome extends View {
     const left = w?.platform === "macos" && !w?.fullscreen ? (68 + 16 - 2) / (settings().zoom || 1) - 6 : 8;
     const name = tip(this, t, "home", "Collect all done coins!", h_flex().id("home").h(28).min_w(0).pl(6).items_center()
       .role("image").accessibility_label("Ka-Ching!").on_hover(glow(this, "home")).child(wordmark()), { below: true });
+    if (props()?.pocket) return h_flex().id("brand").size_full().bg(t.chrome).pl(left).pr(8).items_center().child(name);
     return focusRoot(this, h_flex().id("brand").size_full().bg(t.chrome).pl(left).pr(8).items_center()
       .child(name)
       .child(div().flex_1())

@@ -1,5 +1,6 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
 import { shared } from 'herdr';
+import { PINGS } from './pingdata.js';
 import { sessionStatusesOf } from './status.js';
 
 function sessionStatuses({ spaces, panes, terminals }) {
@@ -8,7 +9,7 @@ function sessionStatuses({ spaces, panes, terminals }) {
     const w = p.mod ? shared(`${p.mod}.status`)?.[p.tab] : null;
     if (w) modWords.set(p.tab, [...(modWords.get(p.tab) ?? []), w]);
   }
-  return sessionStatusesOf({ spaces, panes, terminals, chatSeen: {}, pings: {}, modWords });
+  return sessionStatusesOf({ spaces, panes, terminals, chatSeen: shared("kchg-chat.seen") ?? {} , pings: shared(PINGS) ?? {} , modWords });
 }
 
 export { sessionStatuses };

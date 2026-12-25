@@ -1,0 +1,44 @@
+// KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
+// Based on Herdr's own mod "worktree" (Apache License 2.0), changed.
+import { div } from 'gpui-kit';
+import { settings } from 'herdr';
+import { jumpTo } from './jump.js';
+
+function step(e, at, n) {
+  const j = jumpTo(e, n);
+  if (j >= 0) return j;
+  const m = e.modifiers ?? {};
+  if (!n || (e.key !== "down" && e.key !== "up") || m.platform || m.control || m.alt) return -1;
+  return e.key === "down" ? (at + 1) % n : (at <= 0 ? n : at) - 1;
+}
+
+const UNMEASURED = 2000;
+function scrollList(view, id, { count, row, at = -1, height, draw, wheeled }) {
+  const seen = height ?? view.listHeight?.[id], max = seen === undefined ? 0 : Math.max(0, count * row - seen);
+  let top = Math.max(0, Math.min(view.scrollTop?.[id] ?? 0, max));
+  const pointed = view.pointerY?.[id] === undefined ? -1 : Math.floor((view.pointerY[id] + top) / row);
+  if (at >= 0 && at < count && at !== pointed && seen !== undefined) top = Math.max(0, Math.min(top, at * row, max), (at + 1) * row - seen);
+  view.scrollTop = { ...view.scrollTop, [id]: top };
+  const first = seen === undefined ? 0 : Math.floor(top / row), end = Math.min(count, Math.ceil((top + (seen ?? UNMEASURED)) / row));
+  const rows = [];
+  for (let i = first; i < end; i++) rows.push(draw(i).absolute().left(0).right(0).top(i * row - top));
+  return div().id(id).relative().overflow_hidden()
+    .when(height !== undefined, (el) => el.flex_none().h(height))
+    .when(height === undefined, (el) => el.on_size_change((size, cx) => {
+      const h = size.height / (Number(settings()?.zoom) || 1);
+      if (h !== seen) { view.listHeight = { ...view.listHeight, [id]: h }; cx.notify(); }
+    }))
+    .on_mouse_move((e) => { view.pointerY = { ...view.pointerY, [id]: e.local_position.y / (Number(settings()?.zoom) || 1) }; })
+    .on_hover((on) => { if (!on) view.pointerY = { ...view.pointerY, [id]: undefined }; })
+    .on_scroll_wheel((e, cx) => {
+      cx.stop_propagation();
+      const from = view.scrollTop[id], next = Math.max(0, Math.min(from - e.delta.y / (Number(settings()?.zoom) || 1), max));
+      if (next === from) return;
+      view.scrollTop = { ...view.scrollTop, [id]: next };
+      wheeled(at < 0 ? -1 : Math.min(Math.max(at, Math.ceil(next / row)), Math.floor((next + seen) / row) - 1), cx);
+      cx.notify();
+    })
+    .children(rows);
+}
+
+export { scrollList, step };

@@ -1,0 +1,4 @@
+// KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
+const ASK_GLYPHS = {"family": "KchgAsk1", "layers": [{"color": "#05060a", "alpha": 0.4, "frames": ["!", "\"", "!", "\"", "\"", "\"", "\"", "\""]}, {"color": "#05060a", "alpha": 0.2, "frames": ["#", " ", "#", " ", " ", " ", " ", " "]}, {"color": "#5c1814", "alpha": 1, "frames": ["$", "%", "$", "%", "%", "%", "%", "%"]}, {"color": "#e5534b", "alpha": 1, "frames": ["&", "'", "&", "'", "'", "'", "'", "'"]}, {"color": "#ff8a80", "alpha": 1, "frames": ["(", ")", "(", ")", ")", ")", ")", ")"]}, {"color": "#a8322c", "alpha": 1, "frames": ["*", "+", "*", "+", "+", "+", "+", "+"]}, {"color": "#ffffff", "alpha": 1, "frames": [",", "-", ",", "-", "-", "-", "-", "-"]}, {"color": "#ffd0cc", "alpha": 1, "frames": [".", "/", ".", "/", "/", "/", "/", "/"]}]};
+
+export { ASK_GLYPHS };

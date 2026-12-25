@@ -1,5 +1,5 @@
 // KA-CHING! for Herdr. MIT: see LICENSE and LICENSES.md.
-import { run, focused, agents, spaces } from 'herdr';
+import { run, focused, agents, notify, spaces } from 'herdr';
 import { openRename } from './rename.js';
 import { openKeys } from './keylist.js';
 import { chooseAvatar, agentKey } from './faces.js';
@@ -7,7 +7,7 @@ import { faceKind } from './facelogic.js';
 
 function changeFocusedAvatar() {
   const f = focused(), ag = f && agents().find((a) => a.address === f.terminal), kind = ag && faceKind(ag.app, ag.program);
-  if (!kind) return;
+  if (!kind) return notify({ title: "No face to change here", body: "Go to a Claude Code, Codex or agy session first.", timeout: 4000 });
   const sp = spaces().find((s) => (s.tabs ?? []).some((x) => x.id === ag.tab)), tab = sp?.tabs?.find((x) => x.id === ag.tab);
   chooseAvatar(agentKey(ag), { kind, name: tab?.named ? tab.name : ag.title || tab?.name, where: sp?.name });
 }
@@ -19,18 +19,19 @@ function commandItems() {
       run: fn ?? (() => run(action)), fav, words: [app, label, action ?? ""] };
   };
   return [
-    ...([]),
-    ...([]),
+    
+    ...([
+      c("KA-CHING!", "users", "Toggle Ka-Chat! panel", "kchg-heading.open:kchg-chat"),
+      c("KA-CHING!", "message-square", "Open in Ka-Chat", "kchg-heading.chat"),
+    ] ),
     c("KA-CHING!", "smiley", "Change avatar…", null, changeFocusedAvatar),
-    ...([]),
-    ...([]),
-    ...([]),
-    ...([]),
+    ...([c("KA-CHING!", "network", "Session map", "mod.open:control-tower", () => run("mod.open", { name: "control-tower" }), true)] ),
+
     c("Herdr", "layers-plus", "New space", "space.new"),
     c("Herdr", "plus", "New tab", "kchg-tabs.new"),
     c("Herdr", "pencil", "Rename tab", "tab.rename", () => openRename("tab")),
     c("Herdr", "pencil", "Rename space", "space.rename", () => openRename("space")),
-    c("Herdr", "x", "Close tab", "kchg-tabs.close-tab"),
+    c("Herdr", "x", "Close tab", "kchg-tabs.close-tab", () => { const f = focused(); run(f?.pane ? `kchg-tabs.close-tab:${f.tab}` : "kchg-tabs.close-tab"); }),
     c("Herdr", "columns", "Split right", "pane.split:right", () => run("pane.split", { direction: "right" })),
     c("Herdr", "rows", "Split down", "pane.split:down", () => run("pane.split", { direction: "down" })),
     c("Herdr", "maximize", "Zoom pane", "pane.zoom"),
@@ -59,13 +60,6 @@ function score(label, words, q) {
   return s;
 }
 
-const MODS = ["ctrl", "cmd", "alt", "shift"];
-function normStroke(stroke) {
-  const parts = String(stroke ?? "").toLowerCase().split(/\s+/)[0].split("-");
-  let k = parts.pop(); if (k === "") { k = "-"; parts.pop(); }
-  return [...MODS.filter((m) => parts.includes(m)), k].join("-");
-}
-
 const ALONE = new Set(["shift", "control", "alt", "platform", "cmd", "meta", "function", "fn", "capslock"]);
 function strokeOf(e) {
   const k = String(e.key ?? "").toLowerCase();
@@ -74,4 +68,4 @@ function strokeOf(e) {
   return [m.control && "ctrl", m.platform && "cmd", m.alt && "alt", m.shift && "shift", k].filter(Boolean).join("-");
 }
 
-export { commandItems, normStroke, score, strokeOf };
+export { commandItems, score, strokeOf };

@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "title": "Control tower",
+  "focusable": true,
+  "overlay": {
+    "kind": "dialog",
+    "frame": "none",
+    "width": 0.9,
+    "height": 0.86
+  }
+}

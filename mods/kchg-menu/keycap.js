@@ -32,4 +32,30 @@ function bestKeys(bindings) {
   return [...(bindings ?? [])].map((b) => (typeof b === "string" ? b : b?.keys)).filter(Boolean).sort((a, b) => rank(a) - rank(b))[0] ?? "";
 }
 
-export { SIZE, bestKeys, keycap, keycaps, keycapsOf };
+const MODS = ["ctrl", "cmd", "alt", "shift"];
+function normStroke(stroke) {
+  const parts = String(stroke ?? "").toLowerCase().split(/\s+/)[0].split("-");
+  let k = parts.pop(); if (k === "") { k = "-"; parts.pop(); }
+  return [...MODS.filter((m) => parts.includes(m)), k].join("-");
+}
+
+const OURS = "layout:ka-ching", WIDE = "kchg-heading.wide:";
+function windowKeys(bindings) {
+  const all = (bindings ?? []).filter((b) => ["global", OURS, "terminal"].includes(b.section))
+    .map((b) => ({ section: b.section, keys: b.keys, stroke: normStroke(b.keys), action: typeof b.action === "string" && b.action.startsWith(WIDE) ? b.action.slice(WIDE.length) : b.action }));
+  const at = (section) => new Set(all.filter((b) => b.section === section).map((b) => b.stroke));
+  const mine = at(OURS), term = at("terminal"), shown = new Map(), ours = new Set(), taken = new Map();
+  for (const section of [OURS, "global", "terminal"]) {
+    const keys = new Map();
+    for (const b of all) {
+      if (b.section !== section || (section === "global" && mine.has(b.stroke))) continue;
+      taken.set(b.stroke, [...(taken.get(b.stroke) ?? []), { section, action: b.action }]);
+      if (section === OURS) ours.add(b.action);
+      if (section === "terminal" || !term.has(b.stroke)) keys.set(b.action, [...(keys.get(b.action) ?? []), b.keys]);
+    }
+    for (const [action, ks] of keys) if (!shown.has(action)) shown.set(action, bestKeys(ks));
+  }
+  return { shown, ours, taken };
+}
+
+export { SIZE, bestKeys, keycap, keycaps, keycapsOf, normStroke, windowKeys };
