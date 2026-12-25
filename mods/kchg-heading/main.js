@@ -2,8 +2,10 @@
 import { restJob, FACE_SIZE } from './marks.js';
 import { View, div, svg } from 'gpui-kit';
 import { h_flex } from 'gpui-base';
-import { home, shared, props, readTextFile, appHome, layout, nextCommand, setShared, openOverlay, run, focused, notify, panes, agents, spaces, settings, theme, terminals, setBadge } from 'herdr';
+import { home, shared, props, checking, readTextFile, appHome, layout, nextCommand, setShared, openOverlay, run, focused, notify, panes, agents, spaces, settings, theme, terminals, setBadge } from 'herdr';
 import { commandItems } from './commands.js';
+import { keepResumeMap, askRestore, runRestore } from './restore.js';
+import { fitWidth } from './dialog.js';
 import { openRename } from './rename.js';
 import { openKeys } from './keylist.js';
 import { onSwitchKey } from './switchsteps.js';
@@ -68,6 +70,7 @@ class TermHeading extends View {
       }
     });
     if (!props()?.only) return this.headingInit(cx);
+    if (!checking()) keepResumeMap(cx, { notify });
     readTextFile(`${appHome()}/layouts/ka-ching.json`).then((txt) => { try { this.fileTree = JSON.parse(txt); } catch (_) { } }).catch(() => {});
     keepPings(cx);
     if (inPocket()) {
@@ -81,6 +84,8 @@ class TermHeading extends View {
         try {
         if (c === "none") continue;
         if (c === "keys") { openKeys(); continue; }
+        if (c === "restore") { this.restoreAsk(); continue; }
+        if (c === "restore-run") { this.restoreRun(); continue; }
         if (typeof c === "string" && c.startsWith("wide:")) { if (!inPocket()) runKey(c.slice(5)); continue; }
         if (typeof c === "string" && c.startsWith("num:")) c = inPocket() ? `room:${c.slice(4)}` : `nav:kchg-tabs.tab:${c.slice(4)}`;
         if (inPocket() && (c === "switch" || c === "switch-back" || (typeof c === "string" && c.startsWith("nav:")))) continue;
@@ -158,6 +163,14 @@ class TermHeading extends View {
         }
       }
     });
+  }
+
+  async restoreAsk() {
+    const open = (cardProps) => openOverlay({ mod: "kchg-actions", kind: "dialog", frame: "none", width: fitWidth(512), props: cardProps });
+    return askRestore({ notify, open });
+  }
+  async restoreRun() {
+    return runRestore({ notify });
   }
 
   headingInit(cx) {

@@ -26,7 +26,9 @@ function commandItems() {
     ] ),
     c("KA-CHING!", "smiley", "Change avatar…", null, changeFocusedAvatar),
     ...([c("KA-CHING!", "network", "Session map", "mod.open:control-tower", () => run("mod.open", { name: "control-tower" }), true)] ),
-
+    
+    ...([c("KA-CHING!", "gauge", "Usage limits", null, () => run("layout.toggle", { id: "usage" }))] ),
+    ...([c("KA-CHING!", "refresh", "Restore sessions after a reboot", null, () => run("kchg-heading.restore"))] ),
     c("Herdr", "layers-plus", "New space", "space.new"),
     c("Herdr", "plus", "New tab", "kchg-tabs.new"),
     c("Herdr", "pencil", "Rename tab", "tab.rename", () => openRename("tab")),

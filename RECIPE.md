@@ -27,7 +27,10 @@ Mocha); in light mode Herdr's `paper`.
    under their tab on a dashed line. The open session is a filled row. Machines start open, spaces folded.
 3. **ACTIVITY**, 300px (120 to 600, drag its top edge). NEEDS YOU, WORKING and DONE, each with its count. A row is a 32px
    face, the name over its space, how long, and the status as a moving 24px picture.
-4. **Bottom row**, 44px: settings, add a machine, and an update when Herdr has one.
+4. **Bottom row**, 44px: settings, add a machine, a gauge with a percent for each program whose limits it knows, and an update when Herdr has one.
+5. **USAGE**, over the bottom row, hidden until the gauge is pressed: a 32px heading with 5H and WK at its right, then a 24px
+   line a program: its dot, its name, a 4px bar, the 5-hour window's percent and the week's. Yellow from 75, red from 90.
+   No line for a program that isn't used here, no gauge when there is none.
 
 **The Vault** takes the place of 2 and 3: what finished today, newest first. A card has the face, the name, its space, the
 time, and for a session on this Mac what you last asked and the start of the answer.
@@ -112,7 +115,7 @@ gap one square wide: a dot at 16px (orange Claude Code, blue Codex, green Antigr
 **Layout** `layouts/ka-ching.json`: a row `root` with
 
 - `sidebar` (column): `brand` (`kchg-chrome`), `sidebar-lists` (a stack: `lists` with `tree` (`kchg-tree`) over
-  `activity` (`kchg-activity`), or `inbox` (`kchg-vault`)), `sidebar-footer` (`kchg-chrome`, props `footer: true`);
+  `activity` (`kchg-activity`) and the hidden `usage` (`kchg-usage`), or `inbox` (`kchg-vault`)), `sidebar-footer` (`kchg-chrome`, props `footer: true`);
 - `work` (column): `tabs-row` with `pocket-brand` (`kchg-chrome`, `pocket: true`, hidden but in a small window), `tabs`
   (`kchg-tabs`) and `kchg-panel-bar` and `timed-clock` (`timed`, `engine: true`, 0px: Ka-Tick!'s clock, which must run while its
   panel is hidden); and `work-body` with `main-col` (`kchg-heading` over `main`, the terminals) and the hidden column
@@ -139,7 +142,14 @@ line or a key from Ka-Chat!), `hc label` (Herdr's own `herdr.seen`), `hc machine
 machine), `herdr-app status` (is a dialog open), `git`, `perl` with `ps` and `lsof` (reads a conversation from its end, looks
 who is there, types), `pgrep -P`, `sips`, `base64`, `open`, `pbcopy`, small file tools, and for macOS notices `lsappinfo`,
 `osascript`, optionally `terminal-notifier`. Nothing goes to the network but what runs on a machine added to Herdr, over
-its own connection.
+its own connection, and what the user's own `codex app-server` and `agy usage --json` ask their makers for USAGE: at the start, then every
+30 minutes at most, or every 5 while they are in use.
+
+**Limits:** the footer (`kchg-chrome`) reads them and shares them as `usage.limits`. Codex through its app-server, and between
+asks from the last `rate_limits` line in `~/.codex/sessions`; Antigravity through `agy usage --json`; Claude Code from
+`~/.cache/ka-ching/limits/claude.json`, which `mods/kchg-usage/claude-limits.pl` writes when the user has put it into Claude
+Code's status line (`statusLine` in `~/.claude/settings.json`; `--pass | (theirs)` before one they have). Don't put it there
+unasked. Never read a login for it, and don't ask agy with `agy -p /usage`: signed out, that opens the browser.
 
 **Read of your agents:** Claude Code's `~/.claude/sessions` and `~/.claude/projects`, `agy`'s `~/.gemini/antigravity-cli`, on the
 machine the session runs on. Never written.
@@ -174,7 +184,8 @@ itself; everything else is SVG squares. Sources and terms: `LICENSES.md`.
 ## Done when
 
 - `for m in ~/.config/herdr-app/mods/{kchg-*,control-tower,timed}; do herdr-app check "$m"; done` says `check passed` for
-  every one. The check takes one mod's folder at a time. Its `WARN` lines about stranded tasks are not failures.
+  every one. The check takes one mod's folder at a time. Its `WARN` lines, about stranded tasks or a mod
+  that ran `env`, are not failures.
 - After `herdr-app do layout.switch --name ka-ching`, `herdr-app status` shows the layout `ka-ching` and no errors.
 - `themes/ka-ching.json` is in the Herdr home's `themes/`, and in dark mode the sidebar is `#14141f` with a green wordmark.
 - Three agents in three tabs have three different faces, in the tree, the tabs and ACTIVITY alike, and the same ones
@@ -190,4 +201,6 @@ itself; everything else is SVG squares. Sources and terms: `LICENSES.md`.
 - ⌘P, ⌘K, *Set Shortcut…*, ⇧⌘Y, on a command: `keys.json` has that one new line under `layout:ka-ching` and is otherwise the
   same.
 - *Change avatar…*, *Random*, *Save* changes the face everywhere.
+- With Codex or Antigravity in use here, the gauge at the bottom has a number, and a press shows USAGE with a line for each.
+  Claude Code's line says *Copy how to link* until its status line has the script, and its numbers after the next answer.
 - With no space left, THIS MAC stays with its + and New tab makes a space.

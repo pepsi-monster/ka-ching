@@ -81,6 +81,18 @@
                   "content": {
                     "mod": "kchg-activity"
                   }
+                },
+                {
+                  "id": "usage",
+                  "type": "block",
+                  "content": {
+                    "mod": "kchg-usage"
+                  },
+                  "size": {
+                    "px": 108
+                  },
+                  "resizable": false,
+                  "hidden": true
                 }
               ]
             },

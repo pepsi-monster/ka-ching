@@ -20,7 +20,11 @@ who works, who needs you and who is done, and Ka-Chat! lets you talk to a sessio
 - **Ka-Tick!** Ask a session to watch something ("every hour, tell me when fewer than 5 are left"). It writes
   a small script, you turn it on, and you hear of it only when the script finds something: by a notice, or by the session
   that is woken to look. No AI runs until then. Runs only while KA-CHING! is open.
+- **Usage.** How much of your limits Claude Code, Codex and Antigravity have used, on this Mac's logins: the numbers at the
+  bottom of the sidebar, a click shows the 5-hour window and the week of each. No login is read for it.
 - **⌘P.** Sessions and commands in one search. ⌘K on a command sets a shortcut for it.
+- **Sessions back after a reboot.** Herdr brings your tabs back as empty shells. ⌘P, *Restore sessions after a reboot*,
+  shows which conversations can come back and the exact line for each; one press types them.
 - **⌃Tab.** The last five sessions you looked at, each with the end of its screen.
 - **The session map** (⇧⌘M). Who is in which space, who wrote to whom, and how much each did in the last 14 days.
 - **Vault.** What your sessions finished today, newest first.
@@ -59,18 +63,36 @@ answers to press, on top of Ka-Chat!. You link it yourself, nothing does it for 
 mkdir -p ~/.claude/skills && ln -s ~/.config/herdr-app/mods/kchg-chat/ask ~/.claude/skills/ask-in-ka-chat
 ```
 
+**So that USAGE knows Claude Code's limits.** Claude Code tells them only to its status line, so a small script has to
+stand there. You put it in yourself, nothing changes your settings for you. In `~/.claude/settings.json`:
+
+```
+"statusLine": { "type": "command", "command": "perl ~/.config/herdr-app/mods/kchg-usage/claude-limits.pl" }
+```
+
+You have a status line already? Put the script before it, and what stands there now in the brackets. Yours gets the same
+input and shows as before:
+
+```
+"statusLine": { "type": "command", "command": "perl ~/.config/herdr-app/mods/kchg-usage/claude-limits.pl --pass | (what stands there now)" }
+```
+
+The numbers come with a session's next answer, for logins that have limits (Pro, Max; an API key has none). Codex and
+Antigravity need nothing.
+
 **Out again.** Your own layout stays as it was. `⇧⌘L` goes from one layout to the next; `herdr-app do layout.switch --name
-main` goes straight to Herdr's own. To take KA-CHING! out, switch first, then delete those files, those sections of
+main` goes straight to Herdr's own. To take KA-CHING! out, switch first, take its script out of `~/.claude/settings.json`,
+if you put it there, then delete those files, those sections of
 `keys.json`, the `data/kchg-*` folders, `data/timed`, `~/.cache/ka-ching`, what you linked for
 your agents, and `layouts/.state/ka-ching.json` (Herdr's note of your sizes and theme in it). If you had never changed
 `keys.json` yourself, put the copy back instead: Herdr brings new default keys only to a file nobody has touched. Herdr's
-`shared.json` keeps some values: `agents.pins`, `visit.at`, `keynav.at`, `keynav.focus`, `timed.sort` and
+`shared.json` keeps some values: `agents.pins`, `visit.at`, `keynav.at`, `keynav.focus`, `timed.sort`, `usage.limits` and
 those that begin with `kchg-`. Nothing reads them any more; to lose them too, quit Herdr and take them out.
 
 ## Keys
 
 They work only while this layout shows. A command that is in ⌘P gets another key there (⌘K, *Change Shortcut…*). The
-others are in `keys.json`, under `layout:ka-ching`.
+others are in `keys.json`, under `layout:ka-ching`. *Restore sessions after a reboot* has no key, only ⌘P.
 
 | Keys | |
 |---|---|
@@ -90,7 +112,8 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
 
 ## What it touches
 
-- **Network:** nothing of its own. It has no account, no token and no telemetry. If you added another machine to Herdr,
+- **Network:** nothing of its own. It has no account, no token and no telemetry. For USAGE it runs two programs of yours that
+  ask their makers how much of your limits is used, signed in as you are there: Codex asks OpenAI, `agy` asks Google (below). If you added another machine to Herdr,
   the programs below run there too for its sessions, over Herdr's own connection, and pictures go between the two: one you
   send is copied there, one a conversation there shows is copied here.
 - **What it reads:**
@@ -100,14 +123,29 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
     `projects`), `agy`'s in `~/.gemini/antigravity-cli`. It never changes them. Ka-Chat! shows them. The session map goes
     through the whole file of each running session and takes from the last 14 days how many turns and tokens, which models,
     and who wrote to whom and when.
+  - Every few minutes, and seconds after an agent starts or ends, which conversation runs in which tab of this Mac, for
+    *Restore sessions after a reboot*: the state of each terminal, when its processes started, and the id of Claude Code's or
+    `agy`'s conversation. When you ask for the list, also those shells' screens, for half-typed words, and the last part of
+    those conversations' files, for their folder and model.
   - Pictures that a conversation names or holds: they show without a click. A path in your own lines may be anywhere, one
     in a session's lines has to be in that session's folder. The clipboard's picture, when you paste one.
+  - For USAGE: the limits in the last lines of Codex's newest session files (`~/.codex/sessions`), and what the script in
+    Claude Code's status line kept, if you put it there. That script gets what Claude Code hands every status line, reads the end of
+    that session's conversation for the time of its last answer, and keeps two percentages and when they start anew. No
+    login, token or password is read, and Anthropic is asked nothing.
   - `~/.ssh/config` and what it includes, when you open *Add a machine*. A checkout, with `git`, for the worktree dialogs
     and each time you open a space's menu.
 - **What it types into a session,** and only when you press or send (but for a job of Ka-Tick! that you turned on):
   - A line, from Ka-Chat! or *Message…*: your words, the path of a picture, a sticker's fixed words, or the answer on the
     button you pressed. Ka-Chat!'s begins with `[Ka-Chat!]`, and the first one to a terminal each day adds a sentence that
     asks for a short answer.
+  - After a reboot, and only when you press *Restore*: one line into each empty shell, `cd <folder> && claude --resume <id>
+    --model <the one it last used>`, or `agy --conversation <id>`. The card shows every line before; one that would be
+    another by then isn't typed. Right before each it looks again: only a shell at its prompt gets one, with nothing
+    running and no half-typed words. It knows those by the usual prompt signs (`%`, `$`, `#`, `>`, `❯`); behind another sign
+    it can miss them, so clear a line you left half typed. No permission mode is set, and what else you had started an agent
+    with isn't brought back. A session that had ended before stays ended. Codex and other agents, and tabs on other machines,
+    are left alone.
   - One key, to answer a question or a permission prompt, *Allow once* or *Deny*. Never "always allow". An answer in your
     own words is the key that opens that line, then the words.
   - Right before, on the session's own machine, it looks whether the same conversation is still there, and for an answer
@@ -136,7 +174,8 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
     is gone for good. Pictures are cut back to about 300 MB as new ones come, the oldest first. A picture shows as it was
     when it was first shown; what you send is the file as it is now.
   - `data/kchg-avatar`, `data/kchg-avatar-preview`: the faces. `data/kchg-tree`, `data/kchg-activity`, `data/kchg-heading`:
-    what is folded, how far you scrolled, and when you last looked at a pane.
+    what is folded, how far you scrolled, and when you last looked at a pane. In `data/kchg-heading/sessions.json`, for
+    each tab of this Mac with an agent: its name, folder and conversation id, and when it was last seen (two weeks at most).
   - `data/timed`: the timed jobs, what came of them, and what their scripts printed (the words of the last few, cut).
   - Values in Herdr's `shared.json`: whose face is which, your pins and your name, the last tabs you were in, how the window
     is set, the last 20 messages of the room that is open, the last line, the time and what you have read of each room, and
@@ -145,17 +184,21 @@ is open, they close no pane or tab and a notice says so. With the keyboard in on
   - `keys.json`, when you set a shortcut. There it changes `layout:ka-ching` alone, and keeps the text from before the last
     change, only that one, in `data/kchg-picker/keys-before.json`. While you press the new keys, `mod:kchg-picker` catches
     them and is put back after; if it was cut off just then, the next shortcut you set puts it back.
-- **Files it writes elsewhere:** `~/.cache/ka-ching`, for pictures on their way to a session and `agy`'s list of who is who
+- **Files it writes elsewhere:** `~/.cache/ka-ching`, for pictures on their way to a session, Claude Code's limits and `agy`'s list of who is who
   (here the pictures are cut back to about 300 MB; on another machine those you sent there stay until you delete them). A
   temporary folder, while a room follows a conversation. A worktree: a new one goes into the folder Herdr's settings name
   (`~/.herdr/worktrees`); *Remove* deletes the checkout the dialog names, wherever it is, and says first what would be lost.
   A machine you add, `hc machine add` does; the dialog can also open that Mac's Full Disk Access settings, if you press it.
 - **Programs it runs,** many through `sh`: `hc` and `herdr-app` (Herdr's own), `git`, `perl` (reads a conversation, looks who
-  is there and types), `ps`, `lsof` and `pgrep` (who runs where), `sips`, `base64` and `osascript` (a picture's size, its
+  is there and types), `ps`, `lsof` and `pgrep` (who runs where, and since when), `sips`, `base64` and `osascript` (a picture's size, its
   copy, the clipboard's, the window to choose one), `open` (a link or picture you click), `pbcopy` (Copy), small file tools
   (`find`, `stat`, `mv`, `rm` and the like, on its own files), `shasum` (is a job's script still the one you turned on), and for notices `lsappinfo`, `osascript` and, if you have it,
   `terminal-notifier`. A macOS notice says only that a session finished or needs you, never which one or what it said;
   `terminal-notifier` is also told which terminal to open when you click it.
+- **Two programs of yours it runs by itself,** for USAGE, only where you have used them and while the sidebar shows:
+  `codex app-server`, asked for your limits (`account/rateLimits/read`), and `agy usage --json`. Each once at the start, then
+  every 30 minutes at most, or every 5 while you work with it. They take a few seconds, start no conversation, ask no model and
+  use nothing of your limits. An `agy` too old for that command isn't asked.
 - **On a session** it sets one thing by itself, Herdr's own mark for what you have seen. Renaming, closing and ending one
   happen when you choose them.
 
